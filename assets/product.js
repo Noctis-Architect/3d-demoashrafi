@@ -101,6 +101,9 @@ export function productPage(P){
   </aside>`;
 
   /* ---- صحنه ---- */
+  /* پشت سطح‌های اسکن (از لای درز بین چوب و پارچه دیده می‌شود) تیره، مثل سایه داخل درز واقعی؛ نه پارچه روشن که پاره به نظر بیاید.
+     فقط موادی که DIM_BACK دارند (اسکن‌ها؛ نه کوسن و ریشه که پشتشان عمداً دیده می‌شود). */
+  if(!THREE.ShaderChunk.opaque_fragment.includes('DIM_BACK')) THREE.ShaderChunk.opaque_fragment+='\n#ifdef DIM_BACK\nif(!gl_FrontFacing) gl_FragColor.rgb*=0.32;\n#endif';
   THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
   `vec3 CustomToneMapping( vec3 color ) { const float sc=0.76; const float ds=0.15; color*=toneMappingExposure;
     float x=min(color.r,min(color.g,color.b)); float off=x<0.08?x-6.25*x*x:0.04; color-=off;

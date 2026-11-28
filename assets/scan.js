@@ -61,6 +61,7 @@ function triplanar(mat,tile,half,vert=false,ntile=tile){
   // UDN: برآمدگی هر تصویر روی دو محور مماس همان صفحه
   vec3 nObj=normalize(n0+vec3(0.0,tX.y,tX.x)*tw.x+vec3(tY.x,0.0,tY.y)*tw.y+vec3(tZ.x,tZ.y,0.0)*tw.z);
   normal=normalize(mat3(vNM0,vNM1,vNM2)*nObj)*faceDirection; }`); };
+  mat.defines={...(mat.defines||{}),DIM_BACK:''};   // پشت سطح اسکن تیره (product.js)
   mat.customProgramCacheKey=()=>'tri'+tile+half+vert+(triN?'n'+ntile:'');
   return mat;
 }
