@@ -339,16 +339,29 @@ export function productPage(P){
     renderer.xr.enabled=true; renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(session);
     const viewer=await session.requestReferenceSpace('viewer'), hit=await session.requestHitTestSource({space:viewer});
     xr={session,hit,placed:false}; root.visible=false; ground.visible=false; controls.enabled=false; controls.autoRotate=false;
-    session.addEventListener('select',onXRSelect); session.addEventListener('end',endXR); }
-  function xrTick(frame){ const ref=renderer.xr.getReferenceSpace(), r=frame.getHitTestResults(xr.hit);
+    session.addEventListener('select',onXRSelect); session.addEventListener('selectstart',onXRStart); session.addEventListener('selectend',onXREnd); session.addEventListener('end',endXR); }
+  /* ست چندقطعه‌ای در AR: انگشت روی یک قطعه بگذارید و بکشید تا روی کف جابه‌جا شود (نسبت به بقیه)؛ ⟲⟳ همان قطعه را می‌چرخاند */
+  const xrRay=(frame,src)=>{ const pose=frame.getPose(src.targetRaySpace,renderer.xr.getReferenceSpace()); if(!pose) return false;
+    const m=new THREE.Matrix4().fromArray(pose.transform.matrix); ray.ray.origin.setFromMatrixPosition(m); ray.ray.direction.set(0,0,-1).transformDirection(m); return true; };
+  const pieceOf=o=>{ for(;o&&o!==root;o=o.parent) if(o.userData.drag?.spin) return o; return null; };
+  const floorHit=()=>{ const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-root.position.y), h=new THREE.Vector3(); return ray.ray.intersectPlane(pl,h)?h:null; };
+  function onXRStart(e){ if(!xr?.placed||!xrRay(e.frame,e.inputSource)) return;
+    const h=ray.intersectObjects(root.children,true)[0], pc=h&&pieceOf(h.object), f=pc&&floorHit(); if(!pc||!f) return;
+    const loc=pc.parent.worldToLocal(f.clone()); xr.drag={o:pc,src:e.inputSource,dx:pc.position.x-loc.x,dz:pc.position.z-loc.z,moved:false,x0:pc.position.x,z0:pc.position.z};
+    xr.sel=pc; xrMsg('قطعه را روی کف بکشید · ⟲⟳ همین قطعه را می‌چرخاند'); }
+  function onXREnd(){ if(xr) xr.drag=null; }
+  function xrTick(frame){ if(xr.drag&&xrRay(frame,xr.drag.src)){ const f=floorHit(), d=xr.drag; if(f){ const l=d.o.parent.worldToLocal(f.clone());
+      d.o.position.x=l.x+d.dx; d.o.position.z=l.z+d.dz; if(Math.hypot(d.o.position.x-d.x0,d.o.position.z-d.z0)>0.02) d.moved=true; renderer.shadowMap.needsUpdate=true; } }
+    const ref=renderer.xr.getReferenceSpace(), r=frame.getHitTestResults(xr.hit);
     if(r.length){ const p=r[0].getPose(ref); reticle.matrix.fromArray(p.transform.matrix); reticle.visible=true;
       if(!xr.placed) xrMsg('روی دایره بزنید تا '+P.name+' با اندازه واقعی آن‌جا قرار بگیرد'); }
     else reticle.visible=false; }
   function place(){ const p=new THREE.Vector3().setFromMatrixPosition(reticle.matrix), c=new THREE.Vector3().setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);
     root.position.copy(p); root.rotation.y=Math.atan2(c.x-p.x,c.z-p.z); root.visible=true;
     ground.position.copy(p); ground.visible=true; sun.position.copy(p).add(SUN0); sun.target.position.copy(p); renderer.shadowMap.needsUpdate=true;
-    xr.placed=true; xrMsg('روی در یا کشو بزنید تا باز شود · جای خالی کف را بزنید تا جابجا شود'); }
-  function onXRSelect(e){ const ref=renderer.xr.getReferenceSpace(), pose=e.frame.getPose(e.inputSource.targetRaySpace,ref);
+    xr.placed=true; xr.sel=null; let n=0; root.traverse(o=>{ if(o.userData.drag?.spin) n++; });
+    xrMsg(n>1?'هر قطعه را با انگشت روی کف بکشید · جای خالی کف را بزنید تا کل ست جابجا شود':'روی در یا کشو بزنید تا باز شود · جای خالی کف را بزنید تا جابجا شود'); }
+  function onXRSelect(e){ if(xr.drag?.moved) return;   // ترتیب رویدادها: selectstart → select → selectend const ref=renderer.xr.getReferenceSpace(), pose=e.frame.getPose(e.inputSource.targetRaySpace,ref);
     if(xr.placed&&pose){ const m=new THREE.Matrix4().fromArray(pose.transform.matrix);
       ray.ray.origin.setFromMatrixPosition(m); ray.ray.direction.set(0,0,-1).transformDirection(m);
       const o=partHit(); if(o){ toggle(o); return; }
@@ -359,7 +372,7 @@ export function productPage(P){
     const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); frame(); renderer.shadowMap.needsUpdate=true; req(); }
   xo.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!xr) return;
     if(b.dataset.x==='exit') return xr.session.end();
-    root.rotation.y+=(b.dataset.x==='l'?1:-1)*Math.PI/12; renderer.shadowMap.needsUpdate=true; });
+    const t=xr.sel||root; t.rotation.y+=(b.dataset.x==='l'?1:-1)*Math.PI/12; renderer.shadowMap.needsUpdate=true; scheduleExport(); });
   /* آیفون: برای طرح پیش‌فرض، فایل USDZ واقعی روی سایت → Quick Look با اندازه قفل‌شده (بزرگ و کوچک نمی‌شود) */
   function quickLook(file){ const a=document.createElement('a'); a.rel='ar'; a.href=new URL(file,location.href).href+'#allowsContentScaling=0'; a.appendChild(document.createElement('img')); a.click(); }
   arBtn.addEventListener('click',async()=>{

@@ -46,7 +46,7 @@ const LEGS_C=[{b:[0.2311,0,0.3127],d:[-0.1785,0.9651,-0.1915],len:0.200},{b:[-0.
 const PM={id:'a466-pillows',half:1,uv:true};
 const WOOD={half:1};
 const MIX={pillows2:['#eeece7','stripe'],pillows3:['#d9b8a8','pinstripe'],pillows4:['#d2b3a2','stripe'],pillows5:['#ecebe6','pinstripe']};
-const hasL=S=>S.piece!=='C';
+const hasL=S=>+S.n_L>0;
 const KINDS=mix=>{ const k=m=>mix?m:'pillows';
   return {5:[{mat:'pillows'},{mat:k('pillows2')},{mat:k('pillows4'),w:0.5,h:0.3,front:0.17},{mat:k('pillows3'),w:0.5,h:0.3,front:0.17},{mat:k('pillows5')}],
           3:[{mat:'pillows'},{mat:k('pillows2')},{mat:k('pillows5')}]}; };
@@ -54,9 +54,12 @@ scanPage(M,{
   name:'ست مبل راحتی آوا', code:'sofa-A466', exposure:0.42,
   sub:'ست مبل ال با شزلون و مبل تک‌نفره پشتی‌بلند. قطعه‌ها را در صحنه بچینید، رنگ و جنس پارچه، رنگ پایه، سمت شزلون و کوسن‌های تزئینی را انتخاب کنید؛ کوسن‌ها را با کشیدن جابه‌جا کنید.',
   hint:'قطعه‌ها و کوسن‌ها را بکشید · دو بار بزنید: چرخش',
-  models:{L:M,C:MC}, modelKey:'piece',
-  layout:S=>({L:[0,0,0],C:S.side==='L'?[2.05,0.65,-Math.PI/4]:[-2.05,0.65,Math.PI/4]}),
-  pre:[{key:'piece',q:'m',label:'نمایش',type:'seg',reframe:true,items:[{v:'all',label:'ست کامل'},{v:'L',label:'مبل ال'},{v:'C',label:'تک‌نفره'}]}],
+  models:{L:M,C:MC},
+  counts:{L:{q:'nl',label:'تعداد مبل ال',max:3,def:1},C:{q:'nc',label:'تعداد مبل تک‌نفره',max:4,def:1}},
+  // جای پیش‌فرض: مبل ال‌ها کنار هم، تک‌نفره‌ها اول کنار سمت بدون شزلون، بعد روبه‌روی مبل (رو به آن)
+  layout:S=>{ const m=S.side==='L'?-1:1, P=Math.PI;
+    return {L:[0,1,2].map(i=>[i*3.1*m,0,0]),
+            C:[[-2.05,0.6,P/4],[-2.3,1.95,P/3],[-0.4,2.7,P],[0.6,2.7,P]].map(([x,z,r])=>[x*m,z,r*m])}; },
   parts:[
     {slot:'fabric',q:'c',label:'رنگ پارچه',items:[{v:'#d9d1c3',label:'کرم (مثل عکس)'},{v:'#bfb3a1',label:'بژ'},{v:'#8f8a82',label:'طوسی گرم'},{v:'#5d6470',label:'طوسی آبی'},{v:'#4a5442',label:'سبز زیتونی'},{v:'#8a5a44',label:'دارچینی'}],
      surf:(h,S,M)=>SURF.upholstery(h,M,S.ft)},

@@ -99,13 +99,42 @@ for cp in np.unique(comp):
         mf = mv[Fc[:, 0]]; Fc[mf] = Fc[mf][:, [0, 2, 1]]; VN[mv] = -VN[mv]
 _, j = cKDTree(P).query(V)
 V = V - VN * 0.0006            # just behind the kept scan where they overlap
-shp = np.full(len(V), float(np.median(F['SH'])))
+# shade: the scan around the removed pillows still carries their baked shadow, so the rebuilt patch looked pale next to
+# it. Near the pillows (fading out over 15 cm) both get the shade of the clean middle of the sofa (same height band).
+ref_sh = float(np.median(F['SH'][(np.abs(F['P'][:, 0]) < 0.35) & (F['P'][:, 1] > 0.44)]))
+wsh = np.clip(1 - (dv - 0.03) / 0.15, 0, 1); wsh = wsh * wsh * (3 - 2 * wsh)
+SHn = F['SH'] * (1 - wsh) + ref_sh * wsh
+shp = np.full(len(V), ref_sh)
 print('patch tris', len(Fc))
 
 # ---------- write ----------
 used, inv = np.unique(keepI.ravel(), return_inverse=True)
-FP = np.r_[P2[used], V]; FN = np.r_[N2[used], VN]; FUV = np.r_[F['UV'][used], F['UV'][j]]; FSH = np.r_[F['SH'][used], shp]
+FP = np.r_[P2[used], V]; FN = np.r_[N2[used], VN]; FUV = np.r_[F['UV'][used], F['UV'][j]]; FSH = np.r_[SHn[used], shp]
 FI = np.r_[inv.reshape(-1, 3), Fc + len(used)]
+# small holes left in the seat/back crease (the pillow fringe lay there): closed with fan patches (only small loops,
+# so the open seams along the wood stay open)
+_, wv = np.unique(np.round(FP, 5), axis=0, return_inverse=True); wv = wv.ravel()
+T = wv[FI]; E = np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1); ue, ce = np.unique(E, axis=0, return_counts=True); Bd = ue[ce == 1]
+rep = np.zeros(wv.max() + 1, np.int64); rep[wv] = np.arange(len(wv))          # one real vertex per welded position
+from scipy.sparse.csgraph import connected_components
+import scipy.sparse as sp
+nw = wv.max() + 1; ncomp, lab = connected_components(sp.coo_matrix((np.ones(len(Bd)), (Bd[:, 0], Bd[:, 1])), shape=(nw, nw)), directed=False)
+el = lab[Bd[:, 0]]; add, nadd = [], 0
+for cc_ in np.unique(el):
+    e = Bd[el == cc_]; vs = np.unique(e); Q = FP[rep[vs]]
+    crease = (np.abs(Q[:, 0]).mean() > 0.35) & (0.36 < Q[:, 1].mean() < 0.50) & (-0.30 < Q[:, 2].mean() < -0.15)
+    if not (np.abs(Q[:, 0]).mean() > 0.35 and 0.36 < Q[:, 1].mean() < 0.62): continue
+    if (len(e) > 120 or np.ptp(Q, 0).max() > 0.08) and not (crease and len(e) < 600 and np.ptp(Q[:, 1:], 0).max() < 0.12): continue
+    cidx = len(FP); FP = np.r_[FP, Q.mean(0)[None]]; FN = np.r_[FN, FN[rep[vs]].mean(0)[None]]
+    FUV = np.r_[FUV, FUV[rep[vs[:1]]]]; FSH = np.r_[FSH, [FSH[rep[vs]].mean()]]
+    tri_ = np.array([[rep[a_], rep[b_], cidx] for a_, b_ in e]); nav = FN[rep[vs]].mean(0)
+    fnc = np.cross(FP[tri_[:, 1]] - FP[tri_[:, 0]], FP[tri_[:, 2]] - FP[tri_[:, 0]])
+    flip = np.einsum('ij,j->i', fnc, nav) < 0; tri_[flip] = tri_[flip][:, [1, 0, 2]]   # each fan triangle faces like the fabric around
+    add += tri_.tolist()
+    nadd += 1
+if add:
+    FI = np.r_[FI, np.array(add)]
+print('small holes closed', nadd)
 out = [('fabric', FP, FN, FUV, FSH, FI), ('frame', W['P'], W['N'], W['UV'], W['SH'], W['I'])]
 with open(S + 'royal_fx.bin', 'wb') as f:
     for _, a, b_, c_, d_, e in out:

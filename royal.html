@@ -45,15 +45,16 @@ const VEL=[{v:'#c4b8a0',label:'بژ مخملی (مثل عکس)'},{v:'#d9cfbd',la
 const EMB=[{v:'#cbbcae',label:'عاجی صورتی با گلدوزی طلایی (مثل عکس)'},{v:'#c4b8a0',label:'بژ'},{v:'#5b1a1c',label:'زرشکی'},{v:'#1b2a40',label:'سرمه‌ای'}];
 const GILD=[{v:'#c9a45c',label:'طلاکاری (مثل عکس)'},{v:'#c4c6c8',label:'نقره‌کاری'},{v:'none',label:'بدون'}];
 const PM={id:'royal-pillows',half:1,uv:true};
-const sofa=S=>S.piece!=='C';
+const sofa=S=>+S.n_S>0;
 const wood=async(h,S,M)=>h==='#c9a45c'?SURF.metal(h):(m=>S.gild==='none'?m:gildMat(m,S.gild))(await SURF.wood(h,M,{grain:h==='#141414'||h==='#efe9df'?0.15:0.35,finish:S.fin}));
 scanPage(M,{
   name:'ست سلطنتی رز', code:'sofa-R240',
   sub:'ست کلاسیک کاناپه سه‌نفره و مبل تک‌نفره با تاج گل رز کنده‌کاری‌شده، کلاف منبت و گلدوزی طلایی. قطعه‌ها را در صحنه بچینید، رنگ چوب، طلاکاری، رویه، گلدوزی و کوسن‌ها را انتخاب کنید؛ کوسن‌ها را با کشیدن جابه‌جا کنید.',
   hint:'قطعه‌ها و کوسن‌ها را بکشید · دو بار بزنید: چرخش',
-  models:{S:M,C:MC}, modelKey:'piece',
-  layout:{S:[0,0,0],C:[1.95,0.75,-Math.PI/3]},
-  pre:[{key:'piece',q:'m',label:'نمایش',type:'seg',reframe:true,items:[{v:'all',label:'ست کامل'},{v:'S',label:'کاناپه سه‌نفره'},{v:'C',label:'تک‌نفره'}]}],
+  models:{S:M,C:MC},
+  counts:{S:{q:'ns',label:'تعداد کاناپه سه‌نفره',max:3,def:1},C:{q:'nc',label:'تعداد مبل تک‌نفره',max:4,def:1}},
+  // جای پیش‌فرض: کاناپه‌ها کنار هم، تک‌نفره‌ها دو طرف کاناپه (کمی چرخیده رو به آن)، بعد روبه‌رو
+  layout:S=>{ const P=Math.PI, e=Math.max(0,+S.n_S-1)*2.6, c=e/2; return {S:[0,1,2].map(i=>[i*2.6,0,0]),C:[[e+1.95,0.75,-P/3],[-1.95,0.75,P/3],[c-0.5,2.3,P],[c+0.5,2.3,P]]}; },
   parts:[
     {slot:'frame',q:'w',label:'رنگ چوب',items:WOOD,surf:wood},
     {slot:'fabric',q:'c',label:'رنگ رویه',items:VEL,surf:(h,S,M)=>SURF.upholstery(h,M,S.ft)},
