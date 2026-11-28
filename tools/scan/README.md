@@ -60,13 +60,19 @@ python3 seg.py royal 6 && python3 seg.py royal-chair 6      # ۰ پارچه، ۱
 python3 stage2.py royal && python3 stage2.py royal-chair
 python3 smooth_fabric.py /tmp/scan-work/s2/royal /tmp/scan-work/s2/royal_sm fabric --taubin 25 --shade-blur 30
 python3 smooth_fabric.py /tmp/scan-work/s2/royal_sm /tmp/scan-work/s2/royal_sm pillows --taubin 15 --shade-blur 20
-python3 split_panel.py /tmp/scan-work/s2/royal_sm /tmp/scan-work/s2/royal_pn fabric panel "(np.abs(cx)<1.12)&(cy>0.43)&(cy<0.5)&(cz>-0.215)&(cz<0.43)&(ny>0.6)"
+~/.venvs/scan/bin/python royal_fix.py   # کوسن‌های اسکن برداشته و زیرشان پر می‌شود، چین پشت صاف، → s2/royal_fx
+python3 split_panel.py /tmp/scan-work/s2/royal_fx /tmp/scan-work/s2/royal_pn fabric panel "(np.abs(cx)<1.12)&(cy>0.43)&(cy<0.5)&(cz>-0.215)&(cz<0.43)&(ny>0.6)"
 python3 smooth_fabric.py /tmp/scan-work/s2/royal-chair /tmp/scan-work/s2/royal-chair_sm fabric --taubin 25 --shade-blur 30
 python3 split_panel.py /tmp/scan-work/s2/royal-chair_sm /tmp/scan-work/s2/royal-chair_pn fabric panel "(np.abs(cx)<0.25)&(cy>0.475)&(cy<0.99)&(cz<-0.14)&(nz>0.2)"
 # نرمال‌مپ: s1/<id>_normal.png → tex/scan/<id>_normal.webp (۲۰۴۸، کیفیت ۹۲)
-RN=fabric,panel,pillows node encode.mjs /tmp/scan-work/s2/royal_pn ../../assets/models/royal.js royal tex/scan/royal_normal.webp
-node lite.mjs ../../assets/models/royal.js ../../assets/models/royal.js fabric=0.35 panel=0.35 pillows=0.4 frame=0.85
+RN=fabric,panel node encode.mjs /tmp/scan-work/s2/royal_pn ../../assets/models/royal.js royal tex/scan/royal_normal.webp
+node lite.mjs ../../assets/models/royal.js ../../assets/models/royal.js fabric=0.35 panel=0.35 frame=0.85
 RN=fabric,panel node encode.mjs /tmp/scan-work/s2/royal-chair_pn ../../assets/models/royal-chair.js royal-chair tex/scan/royal-chair_normal.webp
 node lite.mjs ../../assets/models/royal-chair.js ../../assets/models/royal-chair.js fabric=0.35 panel=0.35 frame=0.5
 ```
 کلاف فقط تا خطای اسکن خود stage1 (حدود ۰٫۲ میلی‌متر) ساده می‌شود تا کیفیت کنده‌کاری پایین نیاید.
+
+صفحه‌های ست (`a466.html`، `royal.html`): همه قطعه‌های یک پوشه در یک صفحه؛ گزینه «نمایش» = ست کامل در یک صحنه (هر قطعه روی زمین
+کشیدنی، دو بار زدن = چرخش ۴۵ درجه) یا هر قطعه تنها. `scanPage` با `models`، `modelKey` و `layout`.
+کوسن‌های ست رز با کد (ریشه‌دار + رول، جابه‌جاشونده)؛ طلاکاری بر اساس برجستگی نسبت به سطح هموار (`gildAttr(geo,0.09,6)`).
+مبل ال آوا: گوشه‌های پشت دسته از گوشه سالم راست اسکن (`a466_patch.py`).

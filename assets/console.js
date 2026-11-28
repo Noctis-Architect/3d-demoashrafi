@@ -160,10 +160,22 @@ export function buildConsoleBody(g,handle,real=true){
 /* ---------- طلاکاری روی برجستگی کنده‌کاری‌ها (مثل عکس محصول) ----------
    برآمدگی هر رأس از هندسه خود اسکن حساب می‌شود (همسایه‌ها زیر صفحه مماس = لبه/برگ برجسته) و چند بار هموار می‌شود. */
 /* top: سهم برجسته‌ترین سطح که طلا می‌شود (کنسول ۱۸٪؛ ست رز کمتر، فقط نوک برگ و گل‌ها مثل عکس) */
-export function gildAttr(geo,top=0.18){ if(geo.attributes.gild) return geo;
+export function gildAttr(geo,top=0.18,relief=0){ if(geo.attributes.gild) return geo;
   const P=geo.attributes.position, N=geo.attributes.normal, I=geo.index.array, n=P.count;
   const p=new Float32Array(n*3), nr=new Float32Array(n*3);
   for(let i=0;i<n;i++){ p[i*3]=P.getX(i); p[i*3+1]=P.getY(i); p[i*3+2]=P.getZ(i); nr[i*3]=N.getX(i); nr[i*3+1]=N.getY(i); nr[i*3+2]=N.getZ(i); }
+  if(relief){ // برجستگی نسبت به سطح هموارشده (برگ و گل‌های برجسته)، نه انحنای ریز اسکن که طلا را خال‌خالی می‌کند
+    let q=Float32Array.from(p); const cnt=new Float32Array(n); for(let t=0;t<I.length;t++) cnt[I[t]]+=2;
+    for(let it=0;it<relief;it++){ const o=new Float32Array(n*3);
+      for(let t=0;t<I.length;t+=3){ const a=I[t], b=I[t+1], c=I[t+2]; for(let k=0;k<3;k++){ o[a*3+k]+=q[b*3+k]+q[c*3+k]; o[b*3+k]+=q[a*3+k]+q[c*3+k]; o[c*3+k]+=q[a*3+k]+q[b*3+k]; } }
+      for(let i=0;i<n;i++) if(cnt[i]) for(let k=0;k<3;k++) o[i*3+k]=(q[i*3+k]+o[i*3+k])/(1+cnt[i]); q=o; }
+    let v=new Float32Array(n); for(let i=0;i<n;i++) v[i]=(p[i*3]-q[i*3])*nr[i*3]+(p[i*3+1]-q[i*3+1])*nr[i*3+1]+(p[i*3+2]-q[i*3+2])*nr[i*3+2];
+    for(let it=0;it<3;it++){ const o=new Float32Array(n);
+      for(let t=0;t<I.length;t+=3){ const a=I[t], b=I[t+1], d=I[t+2]; o[a]+=v[b]+v[d]; o[b]+=v[a]+v[d]; o[d]+=v[a]+v[b]; }
+      for(let i=0;i<n;i++) o[i]=(v[i]+o[i])/(1+cnt[i]); v=o; }
+    const sorted=Float32Array.from(v).sort(), lo=sorted[Math.floor(n*(1-top-0.04))], hi=sorted[Math.floor(n*(1-top*5/9))];
+    const g=new Uint8Array(n); for(let i=0;i<n;i++){ const k=Math.min(1,Math.max(0,(v[i]-lo)/(hi-lo))); g[i]=Math.round(k*k*(3-2*k)*255); }
+    geo.setAttribute('gild',new THREE.BufferAttribute(g,1,true)); return geo; }
   const s=new Float32Array(n), w=new Float32Array(n);
   const acc=(i,j)=>{ const dx=p[j*3]-p[i*3], dy=p[j*3+1]-p[i*3+1], dz=p[j*3+2]-p[i*3+2], l2=dx*dx+dy*dy+dz*dz; if(l2<1e-14) return;
     s[i]-=(nr[i*3]*dx+nr[i*3+1]*dy+nr[i*3+2]*dz)/l2; w[i]++; };

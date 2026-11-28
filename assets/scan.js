@@ -215,24 +215,45 @@ function withShade(g){ g.traverse(o=>{ const geo=o.geometry; if(!o.isMesh||!geo|
 /* ---------- صفحه محصول اسکن‌شده ----------
    D.parts: بخش‌های رنگ‌پذیر {slot,q,label,items,surf(hex,S,M)}؛ اولین رنگ = رنگ اصلی خود مدل.
    D.extra: گزینه‌های دیگر. D.slotMap/D.post/D.geoKey/D.moreMats برای قطعه‌های اضافه (کشو، دستگیره). */
-/* D.models + D.modelKey (اختیاری): یک محصول با چند قطعه (مثلاً تک‌نفره و سه‌نفره)؛ مدل هر قطعه با گزینه modelKey انتخاب می‌شود.
-   هر گزینه می‌تواند show(S) داشته باشد تا فقط برای قطعه‌های مربوط دیده شود. */
+/* D.models + D.modelKey (اختیاری): یک محصول با چند قطعه (مثلاً مبل ال و تک‌نفره). گزینه modelKey یکی از کلیدهای models
+   است، یا 'all' = همه قطعه‌ها با هم در یک صحنه (D.layout: {کلید:[x,z,چرخش]})؛ هر قطعه روی زمین کشیدنی است و با دو بار
+   زدن ۴۵ درجه می‌چرخد. هر قطعه جایگاه ماده خودش را دارد (اسکن‌ها نرمال‌مپ و مقیاس جدا دارند): slot برای اولین قطعه،
+   slot_<کلید> برای بقیه. هر گزینه می‌تواند show(S) داشته باشد تا فقط وقتی به قطعه‌های نمایش‌داده‌شده ربط دارد دیده شود.
+   D.build(S,M,key) / D.post(g,S,M,key) برای هر قطعه جدا صدا زده می‌شوند. */
 export function scanPage(M,D){
-  const Mof=S=>D.models?D.models[S[D.modelKey]]:M;
+  const K=D.models?Object.keys(D.models):[null], first=K[0];
+  const sfx=k=>k===first||k==null?'':'_'+k;
+  const keysOf=S=>!D.models?[null]:S[D.modelKey]==='all'?K:[S[D.modelKey]];
+  const Mk=k=>k==null?M:D.models[k];
+  const layOf=S=>typeof D.layout==='function'?D.layout(S):D.layout;
   const extra=D.extra||[];
   const options=[...(D.pre||[]),...D.parts.map(p=>({key:p.slot,q:p.q,label:p.label,type:'swatch',items:p.items,show:p.show})),...extra];
   const defaults={}; for(const o of options) defaults[o.key]=o.items[0].v;
-  const partMats=async S=>Object.fromEntries(await Promise.all(D.parts.flatMap(p=>[p.slot,...(p.also||[])].map(async sl=>[sl,await p.surf(S[p.slot],S,Mof(S),sl)]))));
+  const slotsOf=p=>[p.slot,...(p.also||[])];
+  const partMats=async S=>Object.fromEntries(await Promise.all(keysOf(S).flatMap(k=>D.parts.flatMap(p=>slotsOf(p).map(async sl=>[sl+sfx(k),await p.surf(S[p.slot],S,Mk(k),sl)])))));
+  const dimsOf=S=>{ const ks=keysOf(S);
+    if(ks.length===1){ const m=Mk(ks[0]); return [m.dims[0],m.dims[2],m.dims[1]]; }
+    const b=new THREE.Box3(); for(const k of ks){ const m=Mk(k), [x,z,r]=layOf(S)[k], c=Math.abs(Math.cos(r)), s_=Math.abs(Math.sin(r)), hw=(m.dims[0]*c+m.dims[2]*s_)/2, hd=(m.dims[0]*s_+m.dims[2]*c)/2;
+      b.expandByPoint(new THREE.Vector3(x-hw,0,z-hd)); b.expandByPoint(new THREE.Vector3(x+hw,m.dims[1],z+hd)); }
+    const sz=b.getSize(new THREE.Vector3()); return [sz.x,sz.z,sz.y]; };
   productPage({
     id:M.id, name:D.name, code:D.code, arTitle:D.name, sub:D.sub, options, defaults, exposure:D.exposure??0.6,
     hint:D.hint||'بکشید تا بچرخد · دو انگشت برای زوم و دیدن ریزکاری‌ها',
-    dims:S=>D.dims?D.dims(S):(m=>[m.dims[0],m.dims[2],m.dims[1]])(Mof(S)),
+    dims:S=>D.dims?.(S)??dimsOf(S),
     geoKey:S=>(D.models?S[D.modelKey]+'|':'')+(D.geoKey?D.geoKey(S):'scan'),
     matKey:S=>options.map(o=>S[o.key]).join('|'),
-    quick:S=>({...Object.fromEntries(D.parts.flatMap(p=>[p.slot,...(p.also||[])].map(sl=>[sl,quickMat(S[p.slot],0.7)]))),...(D.quickMore?.(S)||{})}),
+    quick:S=>({...Object.fromEntries(keysOf(S).flatMap(k=>D.parts.flatMap(p=>slotsOf(p).map(sl=>[sl+sfx(k),quickMat(S[p.slot],0.7)])))),...(D.quickMore?.(S)||{})}),
     async materials(S){ return {...await partMats(S),...(D.moreMats?await D.moreMats(S):{})}; },
     summary:(S,L)=>[D.name,...options.filter(o=>!o.show||o.show(S)).map(o=>o.label+': '+L(o.key))].join('، '),
     arDefault:()=>false, arFile:()=>`ar/${M.id}.glb`, arVariants:[],
-    build:S=>{ const m=Mof(S), g=D.build?D.build(S,m):buildScan(m,D.slotMap); D.post?.(g,S,m); withShade(g); return g; },
+    build:S=>{ const ks=keysOf(S), all=new THREE.Group(), b=new THREE.Box3(), lim=4;
+      for(const k of ks){ const m=Mk(k), map={}; for(const sl of m.slots) map[sl.slot]=sl.slot+sfx(k);
+        for(const [a_,b_] of Object.entries(D.slotMap||{})) map[a_]=b_+sfx(k);
+        let g=D.build?D.build(S,m,k,sfx(k)):buildScan(m,map); D.post?.(g,S,m,k,sfx(k)); withShade(g);
+        if(ks.length>1){ const w=new THREE.Group(); w.add(g); const [x,z,r]=layOf(S)[k]; w.position.set(x,0,z); w.rotation.y=r; w.name='piece';
+          w.userData.drag={axis:'xz',min:-lim,max:lim,depth:o=>o.position.z,setDepth:(o,v)=>{ o.position.z=Math.max(-lim,Math.min(lim,v)); },spin:Math.PI/4}; g=w; }
+        all.add(g); }
+      if(ks.length>1){ all.updateMatrixWorld(true); b.setFromObject(all); const c=b.getCenter(new THREE.Vector3()); for(const o of all.children){ o.position.x-=c.x; o.position.z-=c.z; } }
+      return all; },
   });
 }

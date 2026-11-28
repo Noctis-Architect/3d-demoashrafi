@@ -3,6 +3,7 @@
 # of the same scan (exact scan geometry, no Poisson blur), cut with exact planes inside the gaps between cushions:
 #   - left bay  (x -1.15..-0.40): whole bay = middle bay, stretched in x to the bay width
 #   - chaise bay back cushion (z < -0.44, above the seat) = middle bay back cushion
+#   - both back-arm corners (behind the arms) = the scan's intact right corner
 #   - chaise seat behind z=0.10 (under the pillows) = the chaise's own clean seat 0.50 m further forward
 # plus: the left arm's unscanned inner face is repeated from its clean front stretch, and the right arm (inner face
 # missing, pillow edge over the outer face) is the repaired left arm mirrored (both arms have the same size).
@@ -92,6 +93,8 @@ BACK = -0.725                                              # gap between the bac
 def mirror(M):
     P = M['P'].copy(); P[:, 0] *= -1; N = M['N'].copy(); N[:, 0] *= -1
     return dict(M, P=P, N=N, I=M['I'][:, [0, 2, 1]])
+# the scan's right back-arm corner (back cushion end + fixed back side, behind the arm) is intact, the left one is torn
+CORNER, _ = box(T, [above('x', 1.112), below('z', -0.55)])
 # 1) left arm: a pillow scrap lay on its top and the inner face behind the pillows was never scanned (hole).
 #    The scrap (anything above the arm's clean cross-section) is cut away, and a backing skin is laid 2 mm inside the
 #    arm: the arm's own cross-section (sliced at the clean z=-0.15) swept along the depth. Where the scan surface
@@ -122,17 +125,20 @@ fn = np.cross(SP[SI[:, 1]] - SP[SI[:, 0]], SP[SI[:, 2]] - SP[SI[:, 0]])
 if (np.einsum('ij,ij->i', fn, SN[SI[:, 0]]) < 0).mean() > 0.5: SI = SI[:, [0, 2, 1]]
 _, j = cKDTree(T['P']).query(SP)
 skin = mesh(SP, SN, T['UV'][j], T['SH'][j].astype(np.float64), SI.astype(np.int64))   # shade of the nearest scan point: no lighter band
-T = merge(T, clip(clip(skin, below('x', -1.152)), above('x', -1.28)))   # inner face + inner half of the top only
+T = merge(T, clip(clip(clip(skin, below('x', -1.152)), above('x', -1.25)), above('y', 0.28)))   # inner face + inner half of the top only (not the underside: it showed through the outer face)
 # 1b) right arm: its inner face was hidden by the pillows (missing) and a pillow edge hung over its outer face.
 #    Both arms have the same size and depth -> the right arm is the (repaired) left arm mirrored.
 arm, _ = box(T, [below('x', -1.152), below('z', 0.03)])
 _, T = box(T, [above('x', 1.152), below('z', 0.03)])
 T = put(T, mirror(arm), [('x', 1.152), ('z', 0.03)])
+
 src = T
 # 2) left bay = middle bay
 mid, _ = box(src, [above('x', SEAM_L), below('x', SEAM_R), above('z', BACK)])
 _, T = box(T, [above('x', ARM_L), below('x', SEAM_L), above('z', BACK)])
-T = put(T, xmap(mid, SEAM_L, SEAM_R, ARM_L, SEAM_L), [('x', ARM_L), ('x', SEAM_L), ('z', BACK)])
+# mirrored about the middle bay's centre, so the edge that meets the middle cushion is the middle bay's own left edge
+cm = (SEAM_L + SEAM_R) / 2; midm = mirror(mid); midm['P'][:, 0] += 2 * cm
+T = put(T, xmap(midm, SEAM_L, SEAM_R, ARM_L, SEAM_L), [('x', ARM_L), ('x', SEAM_L), ('z', BACK)])
 # 3) chaise seat under the pillows (and under the front of the back cushion) = the same seat 0.50 m further forward
 DZ, Z0 = 0.50, -0.475
 cs, _ = box(src, [above('x', SEAM_R), below('x', 1.152), above('z', Z0 + DZ), below('z', 0.10 + DZ), above('y', 0.30)])
@@ -143,6 +149,10 @@ cb, _ = box(src, [above('x', SEAM_L), below('x', SEAM_R), above('z', BACK), belo
 _, T = box(T, [above('x', SEAM_R), below('x', ARM_R), above('z', BACK), below('z', Z0), above('y', 0.30)])
 _, T = box(T, [above('x', SEAM_R), below('x', ARM_R), above('z', BACK), below('z', -0.44), above('y', 0.413)])
 T = put(T, xmap(cb, SEAM_L, SEAM_R, SEAM_R, ARM_R), [('x', SEAM_R), ('x', ARM_R), ('z', BACK)])
+# both back-arm corners (cushion end + fixed back side, z < -0.55, |x| > 1.147) = the intact right corner of the scan
+CB = [above('x', 1.147), below('z', -0.55)]
+_, T = box(T, CB); T = put(T, CORNER, [('z', -0.55)])   # starts 3.5 cm inside the cushion: overlap there instead of a seam (no slit)
+_, T = box(T, [below('x', -1.147), below('z', -0.55)]); T = put(T, mirror(CORNER), [('z', -0.55)])
 # weld the seams: open-border vertices of the two sides that the zipping brought within 2 mm get one position
 be = bedges(T); bv = np.unique(be.ravel()); tr = cKDTree(T['P'][bv]); pr = tr.query_pairs(0.0006, output_type='ndarray')
 if len(pr):   # pairs on the same side (sharing an edge) stay apart

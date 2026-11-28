@@ -25,7 +25,7 @@ export function pillowGeo(W=0.46,H=0.46,T=0.2,{ex=2.6,pw=0.42}={}){ const key=[W
 /* کوسن تزئینی واقعی (مثل عکس محصول): دو رویه دوخته با قیطان دور درز، گوشه‌های کشیده و کم‌پشت، چین ریز گوشه‌ها، UV متری */
 const PG={};
 /* shape 'square': مثل کوسن‌های چستر در عکس و فایل سه‌بعدی — دور مربعی با گوشه‌های نوک‌تیز، وسط پف‌دار و لبه‌ها تا درز نازک (نه مکعبی) */
-export function pillowMesh(w=0.45,h=0.45,t=0.17,shape='soft',mat='pillows'){ const key=[w,h,t,shape].join(); const SQ=shape==='square';
+export function pillowMesh(w=0.45,h=0.45,t=0.17,shape='soft',mat='pillows',fringe=0,fmat=null){ const key=[w,h,t,shape,fringe].join(); const SQ=shape==='square';
   const G=PG[key]??=(()=>{ const n=44, ex=SQ?11:7;
     const rho=f=>Math.pow(Math.pow(Math.abs(Math.cos(f)),ex)+Math.pow(Math.abs(Math.sin(f)),ex),-1/ex);
     const outline=(f,r)=>{ const c=Math.cos(f), s_=Math.sin(f), q=r*rho(f), pinch=(SQ?0.06:0.05)*r*r*(1-Math.pow(Math.abs(c*s_)*2,0.5));
@@ -41,8 +41,41 @@ export function pillowMesh(w=0.45,h=0.45,t=0.17,shape='soft',mat='pillows'){ con
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     g.setIndex(idx); g.computeVertexNormals();
     const ring=[]; for(let k=0;k<96;k++){ const [x,y]=outline(2*Math.PI*k/96,1); ring.push(V3(x,y,0)); }
-    return {body:g,pipe:sweep(ring,[0.005],{closed:true,seg:192,radial:8})}; })();
-  const o=new THREE.Group(); o.add(new THREE.Mesh(G.body,slot[mat])); o.add(new THREE.Mesh(G.pipe,slot[mat])); return o; }
+    return {body:g,pipe:sweep(ring,[0.005],{closed:true,seg:192,radial:8}),frill:fringe?frillGeo(outline,fringe):null}; })();
+  const o=new THREE.Group(); o.add(new THREE.Mesh(G.body,slot[mat])); o.add(new THREE.Mesh(G.pipe,slot[mat]));
+  if(G.frill) o.add(new THREE.Mesh(G.frill,slot[fmat||mat])); return o; }
+/* حاشیه ریشه‌دار دور کوسن (مثل کوسن‌های ست سلطنتی): نوار نازک موج‌دار که از درز بیرون می‌زند، لبه بیرونی نامنظم */
+function frillGeo(outline,wd){ const N=320, M=6, pos=[], uv=[], idx=[];
+  for(let k=0;k<=N;k++){ const f=2*Math.PI*k/N, [x0,y0]=outline(f,1), [x1,y1]=outline(f+1e-3,1), tx=x1-x0, ty=y1-y0, tl=Math.hypot(tx,ty)||1, nx=ty/tl, ny=-tx/tl;
+    for(let j=0;j<=M;j++){ const t=j/M, len=wd*(0.85+0.15*Math.sin(k*1.7)*Math.sin(k*0.37)), d=t*len, wave=0.006*t*Math.sin(k*0.9)+0.0025*t*Math.sin(k*2.3);
+      pos.push(x0+nx*d,y0+ny*d,wave); uv.push(k/N*2,t*0.1); } }
+  for(let k=0;k<N;k++) for(let j=0;j<M;j++){ const a=k*(M+1)+j, b=a+M+1; idx.push(a,b,a+1,a+1,b,b+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(pos.length).fill(204),3,true)); return g; }
+
+/* کوسن استوانه‌ای (رول) مثل عکس: بدنه کمی شکم‌دار، دو سر چین‌خورده شعاعی که به دکمه وسط جمع می‌شود. محور طول = x محلی */
+const BG={};
+function bolsterGeo(L,R){ return BG[[L,R].join()]??=(()=>{ const NA=48, NL=24, NC=14, P=[], U=[], I=[];
+  const ring=(x,rf,dx)=>{ const b=P.length/3; for(let a=0;a<=NA;a++){ const th=2*Math.PI*a/NA, r=rf(th); P.push(x+dx(th),r*Math.cos(th),r*Math.sin(th)); U.push(th*R+0.5,x+0.5); } return b; };
+  const strip=(b0,b1,flip)=>{ for(let a=0;a<NA;a++){ const p=b0+a, q=b1+a; flip?I.push(p,p+1,q,p+1,q+1,q):I.push(p,q,p+1,p+1,q,q+1); } };
+  let prev=null, first=0;
+  for(let i=0;i<=NL;i++){ const t=i/NL, x=-L/2+L*t, bulge=1+0.05*Math.sin(Math.PI*t); const b=ring(x,()=>R*bulge,()=>0); if(prev!==null) strip(prev,b,false); else first=b; prev=b; }
+  const last=prev;
+  for(const sd of [1,-1]){ let pr=sd>0?last:first;
+    for(let c=1;c<=NC;c++){ const t=c/NC, rr=R*(1-t)+0.012*t, x=sd*(L/2+0.012*Math.sin(Math.PI*t*0.9)-0.004*t);
+      const b=ring(x,th=>rr*(1+0.06*(1-t)*t*4*Math.sin(16*th)),th=>sd*0.004*t*(1-t)*4*Math.cos(16*th)); strip(pr,b,sd<0); pr=b; }
+    const cb=P.length/3; P.push(sd*(L/2+0.002),0,0); U.push(0.5,0.5);
+    for(let a=0;a<NA;a++){ const p=pr+a; sd>0?I.push(p,p+1,cb):I.push(p,cb,p+1); } }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals();
+  g.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(P.length).fill(204),3,true)); return g; })(); }
+/* رول‌ها کنار دسته‌ها، خوابیده روی نشیمن و تکیه به پشتی؛ با کشیدن در طول نشیمن جابه‌جا می‌شوند (روی سطح واقعی اسکن می‌مانند).
+   at: [x ...]، seatY(x,z) و backZ(x) از اسکن؛ z: جلو/عقب مرکز رول */
+export function addBolsters(g,at,{L=0.48,R=0.085,seatY,z=-0.1,xmin=-1,xmax=1,mat='pillows'}={}){
+  const geo=bolsterGeo(L,R);
+  for(const x0 of at){ const m=new THREE.Mesh(geo,slot[mat]); m.name='pillow';
+    const place=p=>{ p.position.y=seatY(p.position.x,z)+R*0.92; p.position.z=z; };
+    m.rotation.y=Math.sign(x0)*0.25; m.position.x=x0; place(m);
+    m.userData.drag={axis:'x',min:xmin,max:xmax,follow:place}; g.add(m); } }
 
 export const PILLOW_COUNTS=[{v:'4',label:'۴ کوسن'},{v:'2',label:'۲ کوسن'},{v:'6',label:'۶ کوسن'},{v:'0',label:'بدون کوسن'}];
 /* xmin..xmax: محدوده جابه‌جایی در طول پشتی؛ back: z جلوی پشتی (عدد، یا تابع x برای پشتی قوس‌دار)؛ seat: ارتفاع نشیمن.
@@ -53,7 +86,7 @@ export const PILLOW_COUNTS=[{v:'4',label:'۴ کوسن'},{v:'2',label:'۲ کوس�
    کوسن روی بالای تشک می‌نشیند، به خود پشتی تکیه می‌دهد و از دسته‌ها رد نمی‌شود (بدون کندی هنگام کشیدن). */
 /* kinds (اختیاری): {تعداد: [{mat, w, h, front}]} — هر کوسن جنس/طرح (جایگاه ماده)، اندازه و جلوآمدگی خودش را دارد
    (مثل عکس محصول: کوسن مربعی ساده، راه‌راه و کوسن کمری جلوی آن‌ها). */
-export function addPillows(g,count,{xmin=-0.9,xmax=0.9,back=-0.62,seat=0.47,size=0.46,h=null,xs=null,lean=0.42,off=0.09,inner=0.07,seatFront=null,shape='soft',solids=null,kinds=null}={}){
+export function addPillows(g,count,{xmin=-0.9,xmax=0.9,back=-0.62,seat=0.47,size=0.46,h=null,xs=null,lean=0.42,off=0.09,inner=0.07,seatFront=null,shape='soft',solids=null,kinds=null,fringe=0,fmat=null}={}){
   const H=h||size, H0=H, size0=size;
   const n=+count; if(!n) return;
   const B=typeof back==='function'?back:()=>back;
@@ -99,7 +132,7 @@ export function addPillows(g,count,{xmin=-0.9,xmax=0.9,back=-0.62,seat=0.47,size
     if(hits(p).length&&u.lastX!=null){ p.position.x=u.lastX; u.t=u.lastT; place(p); }
     u.lastX=p.position.x; u.lastT=u.t; };
   const KD=kinds?.[n];
-  xs.forEach((x,i)=>{ const kd=KD?.[i]||{}; const p=pillowMesh(kd.w||size,kd.h||H,(kd.h||H)*(shape==='square'?0.34:0.42),shape,kd.mat||'pillows'); p.name='pillow';
+  xs.forEach((x,i)=>{ const kd=KD?.[i]||{}; const p=pillowMesh(kd.w||size,kd.h||H,(kd.h||H)*(shape==='square'?0.34:0.42),shape,kd.mat||'pillows',fringe,fmat); p.name='pillow';
     if(kd.h){ p.userData.H=kd.h; p.userData.TH=kd.h*(shape==='square'?0.34:0.42); } if(kd.w) p.userData.W=kd.w;
     const end=Math.abs(x)>Math.max(Math.abs(xmin),Math.abs(xmax))-0.05;
     p.userData.front=(end?0:inner)+(kd.front||0); p.userData.yaw=end?-Math.sign(x)*(S2?0.55:0.35):Math.sign(x)*0.12; p.userData.roll=end?Math.sign(x)*0.06:-Math.sign(x)*0.04;

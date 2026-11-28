@@ -15,8 +15,8 @@ function legGeo(len,r0,r1){ const key=[len,r0,r1].join(); return GEO[key]??=(()=
 
 /* legs: [{b:[x,y,z] کف پایه, d:[dx,dy,dz] جهت محور (رو به بالا), len}] به متر، در مختصات خود مدل.
    r0/r1: شعاع کف و سر پایه. */
-export function addLegs(g,legs,{r0=0.015,r1=0.026}={}){
+export function addLegs(g,legs,{r0=0.015,r1=0.026,mat='legs'}={}){
   const up=new THREE.Vector3(0,1,0);
-  for(const L of legs){ const m=new THREE.Mesh(legGeo(L.len,L.r0??r0,L.r1??r1),slot.legs); m.name='legs';
+  for(const L of legs){ const m=new THREE.Mesh(legGeo(L.len,L.r0??r0,L.r1??r1),slot[mat]); m.name='legs';
     m.quaternion.setFromUnitVectors(up,new THREE.Vector3(...L.d).normalize()); m.position.set(...L.b); g.add(m); }
 }

@@ -33,39 +33,55 @@
 <script type="module">
 import M from './assets/models/royal.js';
 import MC from './assets/models/royal-chair.js';
-import { scanPage, SURF, fabricItems } from './assets/scan.js';
+import { THREE } from './assets/product.js';
+import { scanPage, SURF, fabricItems, buildScan } from './assets/scan.js';
 import { gildAttr, gildMat } from './assets/console.js';
-// کاناپه و تک‌نفره هر کدام عیناً از فایل سه‌بعدی خودشان: کلاف و تاج کنده‌کاری (ساده‌سازی زیر ۰٫۴ میلی‌متر + نرمال‌مپ خود اسکن برای ریزکاری)،
-// رویه و تشک‌ها (چروک اسکن صاف شده، فرم دست‌نخورده) و کوسن‌های ریشه‌دار و استوانه‌ای همان فایل.
-// پشت کوسن‌ها در اسکن خالی است، پس کوسن‌ها ثابت‌اند و فقط رنگشان انتخابی است.
-
+import { addPillows, addBolsters } from './assets/pillows.js';
+// کاناپه و تک‌نفره هر کدام عیناً از فایل سه‌بعدی خودشان: کلاف و تاج کنده‌کاری (ساده‌سازی زیر ۰٫۲ میلی‌متر + نرمال‌مپ اسکن).
+// کوسن‌های اسکن برداشته و زیرشان از اسکن تمیز اطراف بازسازی شده (tools/scan/royal_fix.py)؛ کوسن‌های ریشه‌دار و رول‌ها با کد و جابه‌جاشونده.
+// صحنه ست: هر دو قطعه با هم، هر کدام روی زمین کشیدنی (دو بار زدن = چرخش ۴۵ درجه).
 const WOOD=[{v:'#6e4a2c',label:'گردویی (مثل عکس)'},{v:'#3a2417',label:'گردویی تیره'},{v:'#141414',label:'مشکی'},{v:'#efe9df',label:'سفید صدفی'},{v:'#c9a45c',label:'تمام طلایی'}];
 const VEL=[{v:'#c4b8a0',label:'بژ مخملی (مثل عکس)'},{v:'#d9cfbd',label:'شیری'},{v:'#8b7c66',label:'قهوه‌ای روشن'},{v:'#5b1a1c',label:'زرشکی'},{v:'#24402f',label:'سبز سلطنتی'},{v:'#1b2a40',label:'سرمه‌ای'}];
 const EMB=[{v:'#cbbcae',label:'عاجی صورتی با گلدوزی طلایی (مثل عکس)'},{v:'#c4b8a0',label:'بژ'},{v:'#5b1a1c',label:'زرشکی'},{v:'#1b2a40',label:'سرمه‌ای'}];
 const GILD=[{v:'#c9a45c',label:'طلاکاری (مثل عکس)'},{v:'#c4c6c8',label:'نقره‌کاری'},{v:'none',label:'بدون'}];
+const PM={id:'royal-pillows',half:1,uv:true};
+const sofa=S=>S.piece!=='C';
 const wood=async(h,S,M)=>h==='#c9a45c'?SURF.metal(h):(m=>S.gild==='none'?m:gildMat(m,S.gild))(await SURF.wood(h,M,{grain:h==='#141414'||h==='#efe9df'?0.15:0.35,finish:S.fin}));
-const EXTRA=[
-    {key:'ft',q:'ft',label:'جنس رویه',type:'seg',items:fabricItems(['velvet','chenille','linen','leather'])},
-    {key:'pk',q:'pk',label:'جنس گلدوزی',type:'seg',items:fabricItems(['damask','velvet','linen'])},
-    {key:'gild',q:'a',label:'کنده‌کاری‌ها',type:'seg',items:GILD},
-    {key:'fin',q:'g',label:'سطح چوب',type:'seg',items:[{v:'satin',label:'نیمه‌مات'},{v:'gloss',label:'براق'},{v:'matte',label:'مات'}]}];
-const gildFrame=g=>g.traverse(o=>{ if(o.name==='frame') gildAttr(o.geometry,0.09); });
-
-const isS=S=>S.piece==='S';
 scanPage(M,{
   name:'ست سلطنتی رز', code:'sofa-R240',
+  sub:'ست کلاسیک کاناپه سه‌نفره و مبل تک‌نفره با تاج گل رز کنده‌کاری‌شده، کلاف منبت و گلدوزی طلایی. قطعه‌ها را در صحنه بچینید، رنگ چوب، طلاکاری، رویه، گلدوزی و کوسن‌ها را انتخاب کنید؛ کوسن‌ها را با کشیدن جابه‌جا کنید.',
+  hint:'قطعه‌ها و کوسن‌ها را بکشید · دو بار بزنید: چرخش',
   models:{S:M,C:MC}, modelKey:'piece',
-  pre:[{key:'piece',q:'m',label:'قطعه',type:'seg',reframe:true,items:[{v:'S',label:'کاناپه سه‌نفره'},{v:'C',label:'تک‌نفره'}]}],
-  sub:'ست کلاسیک کاناپه سه‌نفره و مبل تک‌نفره با تاج گل رز کنده‌کاری‌شده، کلاف منبت و گلدوزی طلایی. قطعه، رنگ چوب، طلاکاری، رنگ و جنس رویه و گلدوزی را انتخاب کنید.',
-  hint:'بکشید تا بچرخد · دو انگشت برای زوم و دیدن کنده‌کاری‌ها',
+  layout:{S:[0,0,0],C:[1.95,0.75,-Math.PI/3]},
+  pre:[{key:'piece',q:'m',label:'نمایش',type:'seg',reframe:true,items:[{v:'all',label:'ست کامل'},{v:'S',label:'کاناپه سه‌نفره'},{v:'C',label:'تک‌نفره'}]}],
   parts:[
     {slot:'frame',q:'w',label:'رنگ چوب',items:WOOD,surf:wood},
     {slot:'fabric',q:'c',label:'رنگ رویه',items:VEL,surf:(h,S,M)=>SURF.upholstery(h,M,S.ft)},
     {slot:'panel',q:'e',label:'رنگ گلدوزی (تشک کاناپه، پشتی تک‌نفره)',items:EMB,surf:(h,S,M)=>SURF.upholstery(h,M,S.pk)},
-    {slot:'pillows',q:'p',show:isS,label:'رنگ کوسن‌ها',items:[{v:'#d9d1bf',label:'عاجی (مثل عکس)'},{v:'#c4b8a0',label:'بژ'},{v:'#c9a45c',label:'طلایی'},{v:'#5b1a1c',label:'زرشکی'}],surf:(h,S,M)=>SURF.upholstery(h,M,'velvet')},
+    {slot:'pillows',q:'p',show:sofa,label:'رنگ کوسن‌ها',items:[{v:'#d9d1bf',label:'عاجی (مثل عکس)'},{v:'#c4b8a0',label:'بژ'},{v:'#c9a45c',label:'طلایی'},{v:'#5b1a1c',label:'زرشکی'},{v:'#1b2a40',label:'سرمه‌ای'}],surf:(h,S)=>SURF.upholstery(h,PM,S.pt)},
   ],
-  extra:EXTRA,
-  post:gildFrame,
+  extra:[
+    {key:'ft',q:'ft',label:'جنس رویه',type:'seg',items:fabricItems(['velvet','chenille','linen','leather'])},
+    {key:'pk',q:'pk',label:'جنس گلدوزی',type:'seg',items:fabricItems(['damask','velvet','linen'])},
+    {key:'pc',q:'pc',show:sofa,label:'کوسن‌های ریشه‌دار',type:'seg',items:[{v:'2',label:'۲ کوسن (مثل عکس)'},{v:'4',label:'۴ کوسن'},{v:'0',label:'بدون'}]},
+    {key:'bo',q:'bo',show:sofa,label:'کوسن استوانه‌ای',type:'seg',items:[{v:'1',label:'دارد (مثل عکس)'},{v:'0',label:'ندارد'}]},
+    {key:'pt',q:'pt',show:sofa,label:'جنس کوسن‌ها',type:'seg',items:fabricItems(['velvet','damask','linen'])},
+    {key:'gild',q:'a',label:'کنده‌کاری‌ها',type:'seg',items:GILD},
+    {key:'fin',q:'g',label:'سطح چوب',type:'seg',items:[{v:'satin',label:'نیمه‌مات'},{v:'gloss',label:'براق'},{v:'matte',label:'مات'}]}],
+  quickMore:S=>({fringe:new THREE.MeshStandardMaterial({color:'#cdb27a',roughness:0.8})}),
+  moreMats:async S=>({fringe:await SURF.upholstery('#cdb27a',PM,'velvet')}),
+  geoKey:S=>sofa(S)?S.pc+S.bo:'',
+  post:(g,S,m,k)=>{ g.traverse(o=>{ if(o.name==='frame') gildAttr(o.geometry,0.09,6); });
+    if(k!=='S') return;
+    const seatM=g.children.filter(o=>o.name==='panel'||o.name==='fabric'), backM=g.children.filter(o=>o.name==='fabric');
+    // ارتفاع نشیمن در طول کاناپه برای رول‌ها (یک بار، با پرتو روی سطح واقعی)
+    g.updateMatrixWorld(true); const rc=new THREE.Raycaster(), xs=[], ys=[], ZB=0.05;
+    for(let x=-1.12;x<=1.12;x+=0.04){ rc.set(new THREE.Vector3(x,1.5,ZB),new THREE.Vector3(0,-1,0)); const h=rc.intersectObjects(seatM,false)[0]; xs.push(x); ys.push(h?h.point.y:0.47); }
+    const seatY=x=>{ const t=Math.max(0,Math.min(xs.length-1.001,(x+1.12)/0.04)), i=t|0, f=t-i; return ys[i]+(ys[i+1]-ys[i])*f; };
+    addPillows(g,S.pc,{solids:{back:backM,seat:seatM},xmin:-0.98,xmax:0.98,back:-0.24,seat:0.47,size:0.44,h:0.44,lean:0.3,off:0.09,inner:0.03,seatFront:0.38,
+      shape:'square',fringe:0.035,fmat:'fringe',xs:{2:[-0.8,0.8],4:[-0.85,-0.42,0.42,0.85]}});
+    if(S.bo==='1') addBolsters(g,[-0.98,0.98],{L:0.46,R:0.085,seatY:(x)=>seatY(x),z:ZB,xmin:-0.98,xmax:0.98});
+    g.children.filter(o=>o.name==='pillow'&&o.geometry).forEach(o=>o.rotation.set(0,Math.PI/2,0)); },
 });
 </script>
 </body>

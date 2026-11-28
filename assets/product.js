@@ -242,6 +242,12 @@ export function productPage(P){
     drag.o.position.x=Math.max(D.min,Math.min(D.max,drag.x0+l.x-drag.start.x));
     if(D.axis==='xz') D.setDepth?.(drag.o,drag.d0+l.z-drag.start.z); D.follow?.(drag.o); renderer.shadowMap.needsUpdate=true; req(); });
   const endDrag=()=>{ if(drag){ drag=null; controls.enabled=true; scheduleExport(); } };
+  /* دو بار زدن روی قطعه‌ای که spin دارد (مثلاً تک‌نفره در صحنه ست): چرخش ۴۵ درجه */
+  const spin=e=>{ const d=dragAt(e); if(!d||!d.o.userData.drag.spin) return; d.o.rotation.y+=d.o.userData.drag.spin; renderer.shadowMap.needsUpdate=true; req(); scheduleExport(); };
+  cv.addEventListener('dblclick',spin);
+  let lastTap=0, lastXY=[0,0];   // گوشی: دو بار زدن (dblclick روی لمس همیشه نمی‌آید)
+  cv.addEventListener('pointerup',e=>{ if(e.pointerType!=='touch') return; const t=performance.now();
+    if(t-lastTap<350&&Math.hypot(e.clientX-lastXY[0],e.clientY-lastXY[1])<30){ spin(e); lastTap=0; } else { lastTap=t; lastXY=[e.clientX,e.clientY]; } });
   cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
   /* نشانگر موس روی قطعه‌های کشیدنی/بازشو: حداکثر یک پرتو در هر فریم، و فقط وقتی دکمه موس پایین نیست */
   let hoverE=null;
