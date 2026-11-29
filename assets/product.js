@@ -68,6 +68,8 @@ export function productPage(P){
          summary(S), arDefault(S)->bool, arFile(S), arVariants:[partial S], prewarm() } */
   const QS=new URLSearchParams(location.search);
   const S={...P.defaults};
+  /* چیدمان قطعه‌های صحنه ست در لینک: pl=x.z.r_x.z.r (سانت، درجه)؛ فقط وقتی مشتری قطعه‌ای را جابه‌جا کرده یا چرخانده */
+  let PL=(QS.get('pl')||'').split('_').map(t=>t.split('.').map(Number)).filter(a=>a.length===3&&a.every(Number.isFinite));
   for(const o of P.options){ const v=QS.get(o.q); if(v!=null){ const val=o.type==='swatch'&&!v.startsWith('#')&&o.items.some(i=>i.v==='#'+v)?'#'+v:v; if(o.items.some(i=>i.v===val)) S[o.key]=val; } }
 
   /* ---- ساخت HTML صحنه و پنل ---- */
@@ -79,6 +81,7 @@ export function productPage(P){
       ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor" alt="${P.name} در خانه شما"><span slot="ar-button" hidden></span></model-viewer>
     <div class="st-top"><span class="pill" id="dims"></span><span class="pill"><b>۳۶۰°</b></span></div>
     <div class="hint" id="hint">بکشید تا بچرخد · دو انگشت برای زوم</div>
+    <div class="piece-bar" id="pieceBar" hidden><button data-r="-1" aria-label="چرخش ساعت‌گرد" title="چرخش ساعت‌گرد">⟳</button><span>چرخش قطعه</span><button data-r="1" aria-label="چرخش پادساعت‌گرد" title="چرخش پادساعت‌گرد">⟲</button><button data-done aria-label="پایان" title="پایان">✓</button></div>
     <div class="busy" id="busy">در حال آماده‌سازی…</div>
     <div class="st-bot">
       <button class="icon-btn" id="rotBtn" aria-pressed="true" aria-label="چرخش خودکار" title="چرخش خودکار">${icon('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>')}</button>
@@ -236,7 +239,7 @@ export function productPage(P){
   let drag=null; const dPlane=new THREE.Plane(), dHit=new THREE.Vector3();
   function dragAt(e){ const r=cv.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera);
     for(const h of ray.intersectObjects(root.children,true)){ let o=h.object; while(o&&o!==root){ if(o.userData.drag) return {o,p:h.point}; o=o.parent; } return null; } return null; }
-  cv.addEventListener('pointerdown',e=>{ const d=dragAt(e); if(!d) return;
+  cv.addEventListener('pointerdown',e=>{ const d=dragAt(e); if(!d) return; if(d.o.userData.drag.spin) select(d.o);
     drag={o:d.o,start:d.o.parent.worldToLocal(d.p.clone()),x0:d.o.position.x,d0:d.o.userData.drag.depth?.(d.o)??0}; controls.enabled=false; controls.autoRotate=false; $('rotBtn').setAttribute('aria-pressed','false');
     // axis 'xz': آزاد روی صفحه افقی (طول مبل + جلو/عقب روی نشیمن)؛ وگرنه فقط در طول x
     dPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0,drag.o.userData.drag.axis==='xz'?1:0,drag.o.userData.drag.axis==='xz'?0:1).transformDirection(drag.o.parent.matrixWorld),d.p); cv.setPointerCapture(e.pointerId); });
@@ -244,10 +247,32 @@ export function productPage(P){
     if(!ray.ray.intersectPlane(dPlane,dHit)) return; const l=drag.o.parent.worldToLocal(dHit.clone()), D=drag.o.userData.drag;
     drag.o.position.x=Math.max(D.min,Math.min(D.max,drag.x0+l.x-drag.start.x));
     if(D.axis==='xz') D.setDepth?.(drag.o,drag.d0+l.z-drag.start.z); D.follow?.(drag.o); renderer.shadowMap.needsUpdate=true; req(); });
-  const endDrag=()=>{ if(drag){ drag=null; controls.enabled=true; scheduleExport(); } };
+  const endDrag=()=>{ if(drag){ const o=drag.o, m=o.position.x!==drag.x0||(o.userData.drag.depth?.(o)??0)!==drag.d0; drag=null; controls.enabled=true; scheduleExport(); if(m) moved(o); } };
   /* دو بار زدن روی قطعه‌ای که spin دارد (مثلاً تک‌نفره در صحنه ست): چرخش ۴۵ درجه */
-  const spin=e=>{ const d=dragAt(e); if(!d||!d.o.userData.drag.spin) return; d.o.rotation.y+=d.o.userData.drag.spin; renderer.shadowMap.needsUpdate=true; req(); scheduleExport(); };
+  const spin=e=>{ const d=dragAt(e); if(!d||!d.o.userData.drag.spin) return; d.o.rotation.y+=d.o.userData.drag.spin; renderer.shadowMap.needsUpdate=true; req(); scheduleExport(); moved(d.o); };
   cv.addEventListener('dblclick',spin);
+  /* قطعه انتخاب‌شده (زدن یا کشیدن قطعه در صحنه ست): قاب روی زمین + نوار چرخش ⟲ ⟳ (هر بار ۱۵ درجه، نگه‌داشتن = چرخش پیوسته) */
+  let sel=null; const pbar=$('pieceBar');
+  function piecesOf(g){ return g?g.children.filter(c=>c.userData.drag?.spin):[]; }
+  const moved=o=>{ if(o?.userData.drag?.spin&&shown){ shown.userData.custom=true; ui(); } };   // چیدمان تازه در لینک طرح
+  function selRing(o){ const r=o.rotation.y; o.rotation.y=0; o.updateMatrixWorld(true); const b=new THREE.Box3();
+    for(const c of o.children) if(c.name!=='selRing') b.expandByObject(c);
+    o.rotation.y=r; o.updateMatrixWorld(true); const p=o.position, m=0.06, t=0.025;
+    const x0=b.min.x-p.x-m, x1=b.max.x-p.x+m, z0=b.min.z-p.z-m, z1=b.max.z-p.z+m;
+    const s=new THREE.Shape([new THREE.Vector2(x0,z0),new THREE.Vector2(x1,z0),new THREE.Vector2(x1,z1),new THREE.Vector2(x0,z1)]);
+    s.holes.push(new THREE.Path([new THREE.Vector2(x0+t,z0+t),new THREE.Vector2(x0+t,z1-t),new THREE.Vector2(x1-t,z1-t),new THREE.Vector2(x1-t,z0+t)]));
+    const g=new THREE.ShapeGeometry(s).rotateX(Math.PI/2); g.translate(0,0.004,0);
+    const ring=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x1c1916,transparent:true,opacity:0.55,side:THREE.DoubleSide,depthWrite:false}));
+    ring.name='selRing'; ring.raycast=()=>{}; return ring; }
+  function select(o){ if(sel===o) return;
+    if(sel){ const r=sel.getObjectByName('selRing'); if(r){ sel.remove(r); r.geometry.dispose(); r.material.dispose(); } }
+    sel=o; if(o) o.add(selRing(o)); pbar.hidden=!o; req(); }
+  const turn=dir=>{ if(!sel) return; sel.rotation.y+=dir*Math.PI/12; renderer.shadowMap.needsUpdate=true; req(); scheduleExport(); moved(sel); };
+  let hold=null; const stopHold=()=>{ clearTimeout(hold); hold=null; };
+  pbar.addEventListener('pointerdown',e=>{ const b=e.target.closest('button[data-r]'); if(!b) return; e.preventDefault(); const dir=+b.dataset.r; turn(dir);
+    const rep=()=>{ turn(dir); hold=setTimeout(rep,140); }; hold=setTimeout(rep,420); });
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>pbar.addEventListener(t,stopHold));
+  pbar.addEventListener('click',e=>{ if(e.target.closest('[data-done]')) select(null); });
   let lastTap=0, lastXY=[0,0];   // گوشی: دو بار زدن (dblclick روی لمس همیشه نمی‌آید)
   cv.addEventListener('pointerup',e=>{ if(e.pointerType!=='touch') return; const t=performance.now();
     if(t-lastTap<350&&Math.hypot(e.clientX-lastXY[0],e.clientY-lastXY[1])<30){ spin(e); lastTap=0; } else { lastTap=t; lastXY=[e.clientX,e.clientY]; } });
@@ -261,13 +286,16 @@ export function productPage(P){
     hoverE=e; });
   cv.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY,t:performance.now()}; });
   cv.addEventListener('pointerup',e=>{ if(!down) return; const d=down; down=null;
-    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6&&performance.now()-d.t<500){ const o=partAt(e); if(o){ toggle(o); controls.autoRotate=false; $('rotBtn').setAttribute('aria-pressed','false'); } } });
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6&&performance.now()-d.t<500){ if(sel&&!dragAt(e)?.o.userData.drag.spin) select(null);   // زدن جای خالی: انتخاب برداشته شود
+      const o=partAt(e); if(o){ toggle(o); controls.autoRotate=false; $('rotBtn').setAttribute('aria-pressed','false'); } } });
 
   /* ---- مدل: هندسه هر حالت یک بار ساخته می‌شود؛ تغییر رنگ فقط ماده را عوض می‌کند ---- */
   const BUILT={}, MATS={}; let shown=null, cur={};
   function show(resetCam=false){ const key=P.geoKey(S);
-    const g=BUILT[key]??=(()=>{ const g=P.build(S); g.traverse(o=>{ if(o.isMesh){ o.userData.slot=o.material.name; o.castShadow=o.receiveShadow=true; } }); fastPick(g); return g; })();
-    if(shown!==g){ if(shown) root.remove(shown); root.add(g); shown=g; }
+    const g=BUILT[key]??=(()=>{ const g=P.build(S); g.traverse(o=>{ if(o.isMesh){ o.userData.slot=o.material.name; o.castShadow=o.receiveShadow=true; } }); fastPick(g);
+      const pc=piecesOf(g); if(PL.length&&PL.length===pc.length){ pc.forEach((o,i)=>{ const [x,z,r]=PL[i]; o.position.x=x/100; o.position.z=z/100; o.rotation.y=r*Math.PI/180; }); g.userData.custom=true; }
+      PL=[]; return g; })();
+    if(shown!==g){ select(null); if(shown) root.remove(shown); root.add(g); shown=g; }
     if(P.hint) $('hint').textContent=P.hint;
     g.traverse(o=>{ if(o.isMesh&&cur[o.userData.slot]) o.material=cur[o.userData.slot]; });
     renderer.shadowMap.needsUpdate=true; if(resetCam) frame(); req(); ui(); scheduleExport(); }
@@ -286,6 +314,7 @@ export function productPage(P){
       $('o_'+o.key).closest('.opt').hidden=!!o.show&&!o.show(S);   // گزینه‌ای که به قطعه انتخاب‌شده ربط ندارد پنهان می‌شود
       $('o_'+o.key).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[o.key]));
       u.searchParams.set(o.q,String(S[o.key]).replace('#','')); }
+    if(shown?.userData.custom) u.searchParams.set('pl',piecesOf(shown).map(o=>[o.position.x*100,o.position.z*100,o.rotation.y*180/Math.PI].map(v=>Math.round(v)).join('.')).join('_'));
     $('summary').innerHTML='<b>طرح شما:</b> '+P.summary(S,(k)=>P.options.find(o=>o.key===k).items.find(i=>i.v===S[k]).label);
     history.replaceState(null,'',u);
     $('sendBtn').href='contact.html?design='+encodeURIComponent(location.href)+'&p='+encodeURIComponent(P.name); }
@@ -308,7 +337,7 @@ export function productPage(P){
   function setAr(st){ arState=st; arBtn.disabled=st==='busy';
     arBtn.textContent=st==='ready'?'✓ آماده است — بزنید':st==='busy'?'در حال آماده‌سازی…':'📱 نمایش در خانه شما'; }
   function scheduleExport(){ expJob++; setAr('stale'); }
-  async function exportGLB(max=1024){ const r=root.clone(); const s=new THREE.Scene(); s.add(r); return exporter.parseAsync(s,{binary:true,maxTextureSize:max}); }
+  async function exportGLB(max=1024){ const r=root.clone(); r.getObjectsByProperty('name','selRing').forEach(o=>o.removeFromParent());   /* قاب انتخاب در فایل AR نیست */ const s=new THREE.Scene(); s.add(r); return exporter.parseAsync(s,{binary:true,maxTextureSize:max}); }
   /* model-viewer (حدود ۹۰۰ کیلوبایت) فقط وقتی AR خواسته شد بار می‌شود */
   let mvP=null;
   const loadMV=()=>mvP??=import('../lib/model-viewer.min.js').then(()=>customElements.whenDefined('model-viewer')).then(()=>{
