@@ -159,7 +159,7 @@ export function buildConsoleBody(g,handle,real=true){
 
 /* ---------- طلاکاری روی برجستگی کنده‌کاری‌ها (مثل عکس محصول) ----------
    برآمدگی هر رأس از هندسه خود اسکن حساب می‌شود (همسایه‌ها زیر صفحه مماس = لبه/برگ برجسته) و چند بار هموار می‌شود. */
-/* top: سهم برجسته‌ترین سطح که طلا می‌شود (کنسول ۱۸٪؛ ست رز کمتر، فقط نوک برگ و گل‌ها مثل عکس) */
+/* top: سهم برجسته‌ترین سطح که طلا می‌شود (کنسول ۱۸٪؛ برای کنده‌کاری ریزتر کمتر، فقط نوک برگ و گل‌ها) */
 export function gildAttr(geo,top=0.18,relief=0){ if(geo.attributes.gild) return geo;
   const P=geo.attributes.position, N=geo.attributes.normal, I=geo.index.array, n=P.count;
   const p=new Float32Array(n*3), nr=new Float32Array(n*3);

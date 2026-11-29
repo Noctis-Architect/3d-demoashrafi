@@ -85,6 +85,27 @@ def put(T, piece, planes, tol=0.015):
             d, j = cKDTree(pts).query(B['P'][bv]); sn = d < tol; B['P'][bv[sn]] = pts[j[sn]]
     return merge(T, piece)
 
+def plane_pts(M, ax, v):
+    """points of M on the plane P[ax] = v: its open border there if it was cut on it, else a slice through it."""
+    k = AX[ax]; be = bedges(M); bv = np.unique(be.ravel()); bv = bv[np.abs(M['P'][bv, k] - v) < 1e-6]
+    if len(bv) > 20: return M['P'][bv], M['SH'][bv]
+    E = np.r_[M['I'][:, [0, 1]], M['I'][:, [1, 2]], M['I'][:, [2, 0]]]; a, b_ = M['P'][E[:, 0], k] - v, M['P'][E[:, 1], k] - v
+    c = a * b_ < 0; E = E[c]; t = (a[c] / (a[c] - b_[c]))[:, None]
+    return M['P'][E[:, 0]] + t * (M['P'][E[:, 1]] - M['P'][E[:, 0]]), M['SH'][E[:, 0]]
+def morph(M, ref, ax, v, width, sgn, tol=0.04, shade=False):
+    """ease M (lying on the sgn side of the plane P[ax] = v) onto ref's edge on that plane: the in-plane offset between
+    the two edges is applied in full at the plane and fades out over `width` -> the pieces meet without step or slit."""
+    k = AX[ax]; o = [i for i in range(3) if i != k]
+    S, SS = plane_pts(M, ax, v); R, RS = plane_pts(ref, ax, v)
+    d, j = cKDTree(R[:, o]).query(S[:, o], distance_upper_bound=tol); ok = np.isfinite(d)
+    Dl = np.zeros_like(S); Dl[ok][:, o] = 0; Dl[np.ix_(ok, o)] = R[j[ok]][:, o] - S[ok][:, o]
+    P = M['P'].copy(); u = np.clip(1 - sgn * (P[:, k] - v) / width, 0, 1); w = u * u * (3 - 2 * u); z = w > 0
+    _, jj = cKDTree(S[:, o]).query(P[z][:, o]); P[z] += w[z, None] * Dl[jj]
+    out = dict(M, P=P)
+    if shade and ok.any():   # baked shade of the piece levelled to its neighbour's (no darker patch)
+        out['SH'] = np.clip(M['SH'] * (np.median(RS[j[ok]]) / max(np.median(SS[ok]), 1)), 0, 255)
+    print(f'morph {ax}={v:+.3f}: matched {ok.mean():.0%}, mean offset {np.linalg.norm(Dl[ok], axis=1).mean() * 1000:.1f} mm')
+    return out
 F0 = D['fabric']; T = mesh(F0['P'], F0['N'], F0['UV'], F0['SH'], F0['I'])
 print('fabric tris', len(T['I']))
 
@@ -94,7 +115,14 @@ def mirror(M):
     P = M['P'].copy(); P[:, 0] *= -1; N = M['N'].copy(); N[:, 0] *= -1
     return dict(M, P=P, N=N, I=M['I'][:, [0, 2, 1]])
 # the scan's right back-arm corner (back cushion end + fixed back side, behind the arm) is intact, the left one is torn
-CORNER, _ = box(T, [above('x', 1.112), below('z', -0.55)])
+CORNER, _ = box(T, [above('x', 1.112), below('z', -0.40), above('y', 0.575)])
+ZL = -0.68   # arm seam: behind the pillow's crease on the scan's right arm top (z -0.55..-0.65)
+CORNER_LO, _ = box(T, [above('x', 1.147), below('z', ZL), below('y', 0.575)])   # back end of the arm + its junction
+ZI = -0.40   # (to the front end of the back cushion: the junction with the cushion end is the scan's own all along)
+XI = 1.20   # inner edge of the arm top: from here inward the junction with the cushion is the scan's own up to z=ZI
+CORNER_IN, _ = box(T, [above('x', 1.147), below('x', XI), above('z', ZL), below('z', ZI), below('y', 0.575)])
+CORNER_MID, _ = box(T, [above('x', 1.112), below('x', 1.147), below('z', -0.40), below('y', 0.575), above('y', 0.42)])   # lower cushion end
+# (from z=-0.40: the whole outer end of the back cushion, which the middle-bay copy in step 4 does not have)
 # 1) left arm: a pillow scrap lay on its top and the inner face behind the pillows was never scanned (hole).
 #    The scrap (anything above the arm's clean cross-section) is cut away, and a backing skin is laid 2 mm inside the
 #    arm: the arm's own cross-section (sliced at the clean z=-0.15) swept along the depth. Where the scan surface
@@ -128,17 +156,44 @@ skin = mesh(SP, SN, T['UV'][j], T['SH'][j].astype(np.float64), SI.astype(np.int6
 T = merge(T, clip(clip(clip(skin, below('x', -1.152)), above('x', -1.25)), above('y', 0.28)))   # inner face + inner half of the top only (not the underside: it showed through the outer face)
 # 1b) right arm: its inner face was hidden by the pillows (missing) and a pillow edge hung over its outer face.
 #    Both arms have the same size and depth -> the right arm is the (repaired) left arm mirrored.
+#    The whole arm, back cap included (the scan's corner is laid on later only above YA, 1.5 cm over the arm's highest
+#    point): the back cap must not come from the other arm's scan, whose size differs (step + slit at the seam).
+YA = 0.575
 arm, _ = box(T, [below('x', -1.152), below('z', 0.03)])
 _, T = box(T, [above('x', 1.152), below('z', 0.03)])
-T = put(T, mirror(arm), [('x', 1.152), ('z', 0.03)])
+#    But the scanned left arm is 2-3 cm fatter on its outer face and underside than the right one, so the mirrored copy
+#    stood out past the right back corner (step + slit at z=-0.55). Its cross-section is warped radially (about the arm
+#    axis) to the right arm's own profile, measured on its clean stretch z=-0.5..-0.3; top and inner face are unchanged.
+def fit_right(M, inv=False):
+    P = M['P'].copy(); RX, RY = -CX, CY
+    KA = np.array([-120, -90, -80, -70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80, 110])
+    KK = np.array([1.0, 1.0, 0.96, 0.88, 0.84, 0.86, 0.87, 0.83, 0.84, 0.82, 0.82, 0.82, 0.82, 0.88, 0.91, 0.94, 0.96, 0.98, 1.0, 1.0])
+    KK = np.convolve(np.pad(KK, 1, mode='edge'), np.ones(3) / 3, 'valid')   # no kink in the outer face
+    dx, dy = P[:, 0] - RX, P[:, 1] - RY; a = np.degrees(np.arctan2(dy, dx))
+    k = np.interp(a, KA, KK, left=1.0, right=1.0)
+    if inv: k = 1 / k   # right-arm size -> left-arm size (for the right corner laid on the left arm)
+    P[:, 0] = RX + dx * k; P[:, 1] = RY + dy * k
+    return dict(M, P=P)
+# the last 25 cm before the scan's back corner (which takes over at z=ZL) eased onto the corner's own arm edge
+T = put(T, morph(fit_right(mirror(arm)), CORNER_LO, 'z', ZL, 0.25, +1), [('x', 1.152), ('z', 0.03)])
 
 src = T
 # 2) left bay = middle bay
-mid, _ = box(src, [above('x', SEAM_L), below('x', SEAM_R), above('z', BACK)])
-_, T = box(T, [above('x', ARM_L), below('x', SEAM_L), above('z', BACK)])
+#    only above the base (y > YB, the gap under the seat cushion): the base panel has no gap at SEAM_R (it turns into
+#    the chaise side there), so a copied base had no end at the left arm (hole + flaps); the left base is clean as scanned
+YB = 0.215
+mid, _ = box(src, [above('x', SEAM_L), below('x', SEAM_R), above('z', BACK), above('y', YB)])
+_, T = box(T, [above('x', ARM_L), below('x', SEAM_L), above('z', BACK), above('y', YB)])
 # mirrored about the middle bay's centre, so the edge that meets the middle cushion is the middle bay's own left edge
 cm = (SEAM_L + SEAM_R) / 2; midm = mirror(mid); midm['P'][:, 0] += 2 * cm
-T = put(T, xmap(midm, SEAM_L, SEAM_R, ARM_L, SEAM_L), [('x', ARM_L), ('x', SEAM_L), ('z', BACK)])
+LB = xmap(midm, SEAM_L, SEAM_R, ARM_L, SEAM_L)
+#    its outer end (by the arm) would be the middle cushion's right end, which is fused to the chaise seat (no end face:
+#    a hole at the arm). The last W of it = the middle cushion's own LEFT end (a real end face), eased into the rest.
+W = 0.08; kx = (SEAM_L - ARM_L) / (SEAM_R - SEAM_L)
+LB, _ = box(LB, [above('x', ARM_L + W)])
+END, _ = box(mid, [below('x', SEAM_L + W / kx)]); END = xmap(END, SEAM_L, SEAM_L + W / kx, ARM_L, ARM_L + W)
+LB = put(LB, morph(END, LB, 'x', ARM_L + W, 0.05, -1), [('x', ARM_L + W)])
+T = put(T, LB, [('x', ARM_L), ('x', SEAM_L), ('z', BACK), ('y', YB)])
 # 3) chaise seat under the pillows (and under the front of the back cushion) = the same seat 0.50 m further forward
 DZ, Z0 = 0.50, -0.475
 cs, _ = box(src, [above('x', SEAM_R), below('x', 1.152), above('z', Z0 + DZ), below('z', 0.10 + DZ), above('y', 0.30)])
@@ -149,10 +204,32 @@ cb, _ = box(src, [above('x', SEAM_L), below('x', SEAM_R), above('z', BACK), belo
 _, T = box(T, [above('x', SEAM_R), below('x', ARM_R), above('z', BACK), below('z', Z0), above('y', 0.30)])
 _, T = box(T, [above('x', SEAM_R), below('x', ARM_R), above('z', BACK), below('z', -0.44), above('y', 0.413)])
 T = put(T, xmap(cb, SEAM_L, SEAM_R, SEAM_R, ARM_R), [('x', SEAM_R), ('x', ARM_R), ('z', BACK)])
-# both back-arm corners (cushion end + fixed back side, z < -0.55, |x| > 1.147) = the intact right corner of the scan
-CB = [above('x', 1.147), below('z', -0.55)]
-_, T = box(T, CB); T = put(T, CORNER, [('z', -0.55)])   # starts 3.5 cm inside the cushion: overlap there instead of a seam (no slit)
-_, T = box(T, [below('x', -1.147), below('z', -0.55)]); T = put(T, mirror(CORNER), [('z', -0.55)])
+# both back-arm corners (cushion end + fixed back side above the arm, z < -0.55, |x| > 1.147, y > YA) = the intact
+# right corner of the scan; the arms themselves stay whole (each arm one piece: no seam across it)
+def corner(T, sg):
+    # above the arm (y > YA) from the outer end of the back cushion back, and the back 30 cm of the arm with its junction
+    # to the cushion and back: the scan's intact right corner (the arm in front of it now has the same cross-section)
+    f = (lambda M: M) if sg > 0 else mirror
+    _, T = box(T, [above('x', 1.112), below('z', -0.40), above('y', YA)] if sg > 0 else [below('x', -1.112), below('z', -0.40), above('y', YA)])
+    T = put(T, morph(f(CORNER), T, 'x', 1.112 * sg, 0.03, sg, shade=True), [('z', -0.40), ('x', 1.112 * sg), ('y', YA)])
+    if True:
+        g = (lambda M: M) if sg > 0 else (lambda M: mirror(fit_right(M, inv=True)))   # left arm is 2-3 cm fuller
+        # the left arm (2-3 cm fuller) gets the same corner scaled to its own cross-section
+        _, T = box(T, [above('x', 1.147), below('z', ZL), below('y', YA)] if sg > 0 else [below('x', -1.147), below('z', ZL), below('y', YA)])
+        T = put(T, morph(g(CORNER_LO), T, 'z', ZL, 0.04, -1), [('z', ZL), ('x', 1.147 * sg), ('y', YA)])
+        _, T = box(T, [above('x', 1.147), below('x', XI), above('z', ZL), below('z', ZI), below('y', YA)] if sg > 0 else
+                      [below('x', -1.147), above('x', -XI), above('z', ZL), below('z', ZI), below('y', YA)])
+        T = put(T, morph(g(CORNER_IN), T, 'x', XI * sg, 0.03, -sg), [('z', ZL), ('z', ZI), ('x', 1.147 * sg), ('x', XI * sg), ('y', YA)])
+    _, T = box(T, [above('x', 1.112), below('x', 1.147), below('z', -0.40), below('y', YA), above('y', 0.42)] if sg > 0 else
+                  [below('x', -1.112), above('x', -1.147), below('z', -0.40), below('y', YA), above('y', 0.42)])
+    return put(T, morph(f(CORNER_MID), T, 'x', 1.112 * sg, 0.02, sg, shade=True), [('z', -0.40), ('x', 1.112 * sg), ('x', 1.147 * sg), ('y', YA), ('y', 0.42)])
+T = corner(T, 1); T = corner(T, -1)
+# left back corner beyond the cushion end (arm's back 45 cm, its junction with the cushion end and the back's side) =
+# the finished right one mirrored and sized back to the left arm's cross-section: the right arm in front of z=-0.40 is
+# the left arm resized, so the two meet exactly there (no step, no hole from the left arm's repaired top)
+RB, _ = box(T, [above('x', 1.147), below('z', -0.40)])
+_, T = box(T, [below('x', -1.147), below('z', -0.40)])
+T = put(T, morph(mirror(fit_right(RB, inv=True)), T, 'z', -0.40, 0.06, -1), [('z', -0.40), ('x', -1.147)])
 # weld the seams: open-border vertices of the two sides that the zipping brought within 2 mm get one position
 be = bedges(T); bv = np.unique(be.ravel()); tr = cKDTree(T['P'][bv]); pr = tr.query_pairs(0.0006, output_type='ndarray')
 if len(pr):   # pairs on the same side (sharing an edge) stay apart

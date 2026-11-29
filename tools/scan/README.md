@@ -35,15 +35,16 @@ node --max-old-space-size=9000 stage1.mjs /tmp/scan-work/raw/a466.glb /tmp/scan-
 python3 components.py a466        # اجزای جدا → s1/a466_vc.npy (گیاه و پایه‌اش پشت گوشه، جزء ۱ و ۲)
 python3 seg.py a466 2 && python3 seg.py a466-chair 3   # ۰ پارچه، ۱ پایه، ۲ کوسن اسکن، ۳ گیاه
 python3 stage2.py a466 && python3 stage2.py a466-chair  # مقیاس از بخش‌های نگه‌داشته (drop در CFG)
-python3 a466_patch.py                    # فقط مبل ال؛ نیاز به scipy (pymeshlab لازم نیست)
+python3 a466_patch.py                    # فقط مبل ال (دستهٔ راست و گوشه‌ها: fit_right + morph)؛ نیاز به scipy (pymeshlab لازم نیست)
 python3 s2keep.py /tmp/scan-work/s2/a466_np /tmp/scan-work/s2/a466_fab fabric          # پایه‌های اسکن کنار می‌روند
 python3 s2keep.py /tmp/scan-work/s2/a466-chair /tmp/scan-work/s2/a466-chair_np fabric
 python3 smooth_fabric.py /tmp/scan-work/s2/a466_fab /tmp/scan-work/s2/a466_sm fabric --taubin 30 --shade-blur 80
 python3 smooth_fabric.py /tmp/scan-work/s2/a466-chair_np /tmp/scan-work/s2/a466-chair_sm fabric --taubin 40 --shade-blur 60
 RN=fabric node encode.mjs /tmp/scan-work/s2/a466_sm ../../assets/models/a466.js a466 ""
 RN=fabric node encode.mjs /tmp/scan-work/s2/a466-chair_sm ../../assets/models/a466-chair.js a466-chair ""
-node lite.mjs ../../assets/models/a466.js ../../assets/models/a466.js fabric=0.6
+node lite.mjs ../../assets/models/a466.js ../../assets/models/a466.js fabric=0.4        # سبک برای موبایل، حدود ۱٫۸ مگ
 node lite.mjs ../../assets/models/a466-chair.js ../../assets/models/a466-chair.js fabric=0.35
+node lite.mjs ../../assets/models/a466-chair.js ../../assets/models/a466-chair.js fabric=0.6   # دور دوم برای موبایل: خطا ۰٫۲ میلی‌متر، حدود ۱٫۲ مگ
 ```
 - `a466_patch.py`: کوسن‌های اسکن برداشته شدند؛ نشیمن و پشتی چپ = ماژول سالم وسط (کش‌آمده به عرض همان خانه)، پشتی شزلون = پشتی وسط،
   نشیمن شزلون زیر کوسن‌ها = خود شزلون ۵۰ سانت جلوتر، دستهٔ چپ: تکهٔ کوسن روی آن بریده و پوستهٔ ۱ میلی‌متر داخل‌تر (مقطع خود دسته) پشت سوراخ،
@@ -52,33 +53,12 @@ node lite.mjs ../../assets/models/a466-chair.js ../../assets/models/a466-chair.j
 - پایه‌ها با کد (`assets/legs.js`): مخروط صاف؛ جا، زاویه، طول و شعاع از پایه‌های سالم فایل اندازه‌گیری شده (`LEGS` در صفحه).
 - `lite.mjs`: باگ خراب‌شدن رأس صفر (سوزن‌های بلند روی مدل) درست شد؛ مثلث‌های بلندتر از `MAXE` (۰٫۳ متر) هم حذف می‌شوند.
 
-### ست سلطنتی رز (royal, royal-chair)
-```bash
-gltf-transform dequantize ../../3d/royal.glb /tmp/scan-work/raw/royal.glb             # و همین برای royal-chair
-node --max-old-space-size=9000 stage1.mjs /tmp/scan-work/raw/royal.glb /tmp/scan-work/s1/royal 0.0002 1
-python3 seg.py royal 6 && python3 seg.py royal-chair 6      # ۰ پارچه، ۱ کلاف، ۲ کوسن (کاناپه)؛ جزیره‌های کوچک برگردانده می‌شوند
-python3 stage2.py royal && python3 stage2.py royal-chair
-python3 smooth_fabric.py /tmp/scan-work/s2/royal /tmp/scan-work/s2/royal_sm fabric --taubin 25 --shade-blur 30
-python3 smooth_fabric.py /tmp/scan-work/s2/royal_sm /tmp/scan-work/s2/royal_sm pillows --taubin 15 --shade-blur 20
-~/.venvs/scan/bin/python royal_fix.py   # کوسن‌های اسکن برداشته و زیرشان پر می‌شود، چین پشت صاف، → s2/royal_fx
-python3 split_panel.py /tmp/scan-work/s2/royal_fx /tmp/scan-work/s2/royal_pn fabric panel "(np.abs(cx)<1.12)&(cy>0.43)&(cy<0.5)&(cz>-0.215)&(cz<0.43)&(ny>0.6)"
-python3 seam_clean.py /tmp/scan-work/s2/royal_pn /tmp/scan-work/s2/royal_pc --band 0.015 --push 0.003   # لبه پاره پارچه پشت چوب
-python3 royal_arms.py /tmp/scan-work/s2/royal_pc /tmp/scan-work/s2/royal_sc   # داخل دسته‌ها: یک ورق صاف که زیر ریل چوبی تمام می‌شود
-python3 smooth_fabric.py /tmp/scan-work/s2/royal-chair /tmp/scan-work/s2/royal-chair_sm fabric --taubin 25 --shade-blur 30
-python3 split_panel.py /tmp/scan-work/s2/royal-chair_sm /tmp/scan-work/s2/royal-chair_pn fabric panel "(np.abs(cx)<0.25)&(cy>0.475)&(cy<0.99)&(cz<-0.14)&(nz>0.2)"
-# نرمال‌مپ: s1/<id>_normal.png → tex/scan/<id>_normal.webp (۲۰۴۸، کیفیت ۹۲)
-RN=fabric,panel node encode.mjs /tmp/scan-work/s2/royal_sc ../../assets/models/royal.js royal tex/scan/royal_normal.webp
-node lite.mjs ../../assets/models/royal.js ../../assets/models/royal.js fabric=0.35 panel=0.35 frame=0.85
-RN=fabric,panel node encode.mjs /tmp/scan-work/s2/royal-chair_pn ../../assets/models/royal-chair.js royal-chair tex/scan/royal-chair_normal.webp
-node lite.mjs ../../assets/models/royal-chair.js ../../assets/models/royal-chair.js fabric=0.35 panel=0.35 frame=0.5
-```
-کلاف فقط تا خطای اسکن خود stage1 (حدود ۰٫۲ میلی‌متر) ساده می‌شود تا کیفیت کنده‌کاری پایین نیاید.
-
-صفحه‌های ست (`a466.html`، `royal.html`): همه قطعه‌های یک پوشه در یک صفحه؛ گزینه «نمایش» = ست کامل در یک صحنه (هر قطعه روی زمین
+صفحه‌های ست (`a466.html`): همه قطعه‌های یک پوشه در یک صفحه؛ گزینه «نمایش» = ست کامل در یک صحنه (هر قطعه روی زمین
 کشیدنی، دو بار زدن = چرخش ۴۵ درجه) یا هر قطعه تنها. `scanPage` با `models`، `modelKey` و `layout`.
-کوسن‌های ست رز با کد (ریشه‌دار + رول، جابه‌جاشونده)؛ طلاکاری بر اساس برجستگی نسبت به سطح هموار (`gildAttr(geo,0.09,6)`).
-مبل ال آوا: گوشه‌های پشت دسته از گوشه سالم راست اسکن (`a466_patch.py`).
+مبل ال آوا: گوشه‌های پشت دسته از گوشه سالم راست اسکن (`a466_patch.py`)؛ دستهٔ راست = دستهٔ چپ قرینه با مقطع خود دستهٔ راست (`fit_right`)،
+و هر درز با `morph` نرم به لبهٔ تکهٔ کناری می‌رسد (بدون پله و شکاف).
+نشیمن چپ: پایه از خود اسکن (فقط بالای `YB`)، سرِ کوسن کنار دسته = سر چپ کوسن وسط (سر واقعی دارد).
+گوشهٔ پشت دستهٔ چپ = گوشهٔ تمام‌شدهٔ راست، قرینه و به مقطع دستهٔ چپ برگردانده (`fit_right(..., inv=True)`).
 
 صفحه‌های ست: `scanPage({models, counts, layout})` — گزینه «تعداد» هر نوع قطعه (از صفر)، جای پیش‌فرض هر نسخه در `layout(S)`.
 هر قطعه روی زمین کشیدنی (دو بار زدن = چرخش)؛ در AR اندروید (WebXR) هم انگشت روی قطعه و کشیدن روی کف، ⟲⟳ قطعه انتخاب‌شده را می‌چرخاند.
-`royal_fix.py`: رنگ سایه پخته اسکن دور کوسن‌های برداشته‌شده یکدست می‌شود و سوراخ‌های کوچک درز نشیمن و پشتی پر می‌شوند.

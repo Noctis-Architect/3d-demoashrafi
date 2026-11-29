@@ -19,6 +19,7 @@
 | `assets/layout.js` | سربرگ، پابرگ و `CATALOG` محصول‌ها |
 | `tools/scan/` | کارخانهٔ تبدیل GLB به `assets/models/<id>.js` (README همون‌جا) |
 | `3d/`، `private/` | GLB های منبع و فایل‌های خصوصی؛ در گیت نیستن |
+| `lib/three/three.module.js` | three.js r160، **کوچک‌شده** (esbuild --minify) برای لود سریع موبایل |
 | `refs/<id>/` | عکس‌های مرجع محصول |
 
 ## قانون اصلی
