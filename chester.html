@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>کاناپه چستر رویال — طراحی سه‌بعدی | مبل اشرافی</title>
+<meta name="description" content="کاناپه چستر کلاسیک با دسته‌های لوله‌ای کاپیتونی، کلاف کنده‌کاری و پایه‌های کابریول؛ سه‌بعدی بچرخانید و رنگ چرم و کلاف را انتخاب کنید.">
+<meta name="theme-color" content="#f7f4ef">
+<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="engine/product.css">
+<link rel="preload" href="products/chester.mash" as="fetch" crossorigin>
+</head>
+<body data-page="products">
+<script src="site/layout.js"></script>
+
+<main class="wrap">
+  <div class="crumbs"><a href="./">خانه</a><span>/</span><a href="products.html">محصولات</a><span>/</span><span style="color:var(--ink)">کاناپه چستر رویال</span></div>
+  <div class="pd" id="pd"></div>
+
+  <section class="info">
+    <div><h3>ساخت و جنس</h3><p>رویه شنیل با دوخت کاپیتونی روی پشتی و دسته‌های لوله‌ای، کلاف و پایه‌های کابریول کنده‌کاری‌شده، چهار کوسن مخمل.</p></div>
+    <div><h3>ابعاد</h3>
+      <table class="specs">
+        <tr><td>عرض</td><td data-spec="w"></td></tr>
+        <tr><td>عمق</td><td data-spec="d"></td></tr>
+        <tr><td>ارتفاع</td><td data-spec="h"></td></tr>
+      </table></div>
+    <div><h3>دقت مدل</h3><p>فرم و کنده‌کاری‌ها عیناً همان مدل سه‌بعدی اصلی است؛ فقط رنگ و بافت را شما انتخاب می‌کنید. رنگ اول هر گزینه، رنگ اصلی خود محصول است.</p></div>
+  </section>
+</main>
+<script>siteFooter()</script>
+
+<script type="module">
+import { loadPack } from './engine/pack.js';
+const P=await loadPack('chester'), {main:M}=P.parts;   // همهٔ قطعه‌ها از یک فایل امضاشده
+import { scanPage, SURF, fabricItems } from './engine/scan.js';
+import { addPillows, PILLOW_COUNTS } from './engine/pillows.js';
+const PM={...M,half:1,uv:true};   // کوسن‌ها UV متری دارند
+const BK=[-0.25,-0.247,-0.247,-0.252,-0.247,-0.246,-0.245,-0.241,-0.235,-0.228,-0.223,-0.218,-0.204,-0.195,-0.18,-0.156,-0.1];
+const backZ=x=>{ const t=Math.min(Math.abs(x),0.8)/0.05, i=Math.min(Math.floor(t),BK.length-2), f=t-i; return BK[i]+(BK[i+1]-BK[i])*f; };
+const seatFrontZ=x=>0.332+0.21*x*x;   // لبه جلوی نشیمن (قوس‌دار، از فایل)
+scanPage(M,{
+  name:'کاناپه چستر رویال', code:'sofa-C224',
+  sub:'کاناپه سه‌نفره چستر با پشتی و دسته کاپیتونی و کلاف کنده‌کاری. جنس و رنگ رویه، رنگ کلاف، تعداد و رنگ کوسن‌ها را انتخاب کنید؛ کوسن‌ها را با کشیدن جابه‌جا کنید.',
+  hint:'کوسن‌ها را به هر طرف بکشید (روی نشیمن هم) · بکشید تا بچرخد',
+  parts:[
+    {slot:'fabric',also:['cushion'],q:'c',label:'رنگ رویه',items:[{v:'#15171c',label:'مشکی (مثل عکس)'},{v:'#17202b',label:'سرمه‌ای تیره (رنگ فایل)'},{v:'#4a2418',label:'قهوه‌ای کنیاکی'},{v:'#5b1a1c',label:'زرشکی'},{v:'#24402f',label:'سبز انگلیسی'},{v:'#8b6a4f',label:'عسلی'}],
+     surf:(h,S,M)=>SURF.upholstery(h,M,S.ft)},
+    {slot:'frame',q:'f',label:'کلاف و پایه‌ها',items:[{v:'#141414',label:'مشکی براق (مثل عکس)'},{v:'#646972',label:'نقره‌ای دودی'},{v:'#c9a45c',label:'طلایی'},{v:'#efe9df',label:'سفید صدفی'},{v:'#4a2e1c',label:'گردویی'}],
+     surf:(h,S,M)=>h==='#c9a45c'?SURF.metal(h):SURF.wood(h,M,{grain:h==='#4a2e1c'?1.1:0.3,finish:'gloss'})},
+    {slot:'pillows',q:'p',label:'رنگ کوسن‌ها',items:[{v:'#3a2c2c',label:'قهوه‌ای خال‌دار (مثل عکس)'},{v:'#2d2b37',label:'بادمجانی'},{v:'#7a1c13',label:'زرشکی'},{v:'#80591a',label:'خردلی'},{v:'#1b2a40',label:'سرمه‌ای'},{v:'#d9cfc0',label:'شیری'}],
+     surf:(h,S)=>SURF.upholstery(h,PM,S.pt)},
+  ],
+  extra:[
+    {key:'ft',q:'ft',label:'جنس رویه',type:'seg',items:fabricItems(['slub','chenille','velvet','leather','linen'])},
+    {key:'pc',q:'pc',label:'کوسن‌ها',type:'seg',items:PILLOW_COUNTS},
+    {key:'pt',q:'pt',label:'جنس کوسن‌ها',type:'seg',items:fabricItems(['hex','dots','herringbone','velvet','leather'])},
+  ],
+  geoKey:S=>S.pc,
+  post:(g,S)=>addPillows(g,S.pc,{solids:{back:g.children.filter(o=>o.name==='fabric'),seat:g.children.filter(o=>o.name==='cushion')},xmin:-0.75,xmax:0.75,back:backZ,seat:0.43,size:0.45,h:0.44,lean:0.3,off:0.09,inner:0.01,seatFront:seatFrontZ,shape:'square',
+    xs:{2:[-0.5,0.5],4:[-0.6,-0.27,0.27,0.6],6:[-0.62,-0.38,-0.13,0.13,0.38,0.62]}}),
+});
+</script>
+</body>
+</html>

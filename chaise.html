@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نیمکت رکوکو کنده‌کاری — طراحی سه‌بعدی | مبل اشرافی</title>
+<meta name="description" content="نیمکت شزلون سبک رکوکو با پشتی مشبک کنده‌کاری‌شده، پایه‌های کابریول و تشک چرم؛ سه‌بعدی بچرخانید و رنگ چوب و تشک را انتخاب کنید.">
+<meta name="theme-color" content="#f7f4ef">
+<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="engine/product.css">
+<link rel="preload" href="products/chaise.mash" as="fetch" crossorigin>
+</head>
+<body data-page="products">
+<script src="site/layout.js"></script>
+
+<main class="wrap">
+  <div class="crumbs"><a href="./">خانه</a><span>/</span><a href="products.html">محصولات</a><span>/</span><span style="color:var(--ink)">نیمکت رکوکو کنده‌کاری</span></div>
+  <div class="pd" id="pd"></div>
+
+  <section class="info">
+    <div><h3>ساخت و جنس</h3><p>کلاف تمام کنده‌کاری با پشتی مشبک طوماری، مدالیون بیضی وسط، دامنه کنده‌کاری‌شده و چهار پایه کابریول. تشک یکپارچه چرم یا مخمل.</p></div>
+    <div><h3>ابعاد</h3>
+      <table class="specs">
+        <tr><td>عرض</td><td data-spec="w"></td></tr>
+        <tr><td>عمق</td><td data-spec="d"></td></tr>
+        <tr><td>ارتفاع</td><td data-spec="h"></td></tr>
+      </table></div>
+    <div><h3>دقت مدل</h3><p>فرم و کنده‌کاری‌ها عیناً همان مدل سه‌بعدی اصلی است؛ فقط رنگ و بافت را شما انتخاب می‌کنید. رنگ اول هر گزینه، رنگ اصلی خود محصول است.</p></div>
+  </section>
+</main>
+<script>siteFooter()</script>
+
+<script type="module">
+import { loadPack } from './engine/pack.js';
+const P=await loadPack('chaise'), {main:M}=P.parts;   // همهٔ قطعه‌ها از یک فایل امضاشده
+import { scanPage, SURF, fabricItems } from './engine/scan.js';
+scanPage(M,{
+  name:'نیمکت رکوکو کنده‌کاری', code:'bench-R160',
+  sub:'نیمکت شزلون با پشتی مشبک تمام کنده‌کاری و پایه‌های کابریول. رنگ چوب و جنس و رنگ تشک را انتخاب کنید.',
+  parts:[
+    {slot:'wood',q:'w',label:'رنگ چوب',items:[{v:'#141414',label:'مشکی براق (رنگ اصلی)'},{v:'#4a2e1c',label:'گردویی'},{v:'#6a2a14',label:'گردویی قرمز'},{v:'#efe9df',label:'سفید صدفی'},{v:'#c9a45c',label:'طلایی'}],
+     surf:(h,S,M)=>h==='#c9a45c'?SURF.metal(h):SURF.wood(h,M,{grain:h==='#141414'?0.3:h==='#efe9df'?0.5:1.1,finish:S.fin})},
+    {slot:'seat',q:'s',label:'رنگ تشک',items:[{v:'#a42b22',label:'قرمز (رنگ اصلی)'},{v:'#17202b',label:'سرمه‌ای'},{v:'#80591a',label:'خردلی'},{v:'#24402f',label:'سبز'},{v:'#e3dbd0',label:'شیری'}],
+     surf:(h,S,M)=>SURF.upholstery(h,M,S.mat)},
+  ],
+  extra:[
+    {key:'mat',q:'m',label:'جنس تشک',type:'seg',items:fabricItems(['velvet','leather','chenille','linen','boucle'])},
+    {key:'fin',q:'g',label:'سطح چوب',type:'seg',items:[{v:'gloss',label:'براق (مثل عکس)'},{v:'satin',label:'نیمه‌مات'},{v:'matte',label:'مات'}]},
+  ],
+});
+</script>
+</body>
+</html>
