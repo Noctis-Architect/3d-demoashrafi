@@ -1,6 +1,6 @@
 // three.js r170 USDZExporter (MIT) با چند اصلاح برای Quick Look آیفون (موتور مبل):
 //  - نرمال‌مپ: scale/bias (بدون آن Quick Look جهت سطح را غلط می‌خواند و سطح لکه‌لکه و پاره‌پاره دیده می‌شود)، با normalScale ماده
-//  - مش‌ها doubleSided (پشت سطح‌های اسکن از لای درزها خالی دیده نشود)
+//  - (پشت سطح‌ها: Quick Look دورویی را نمی‌کشد؛ arexport.js پشت تیره را جدا می‌سازد)
 //  - بافت‌ها JPEG به‌جای PNG (فایل خیلی سبک‌تر)
 import {
 	NoColorSpace,
@@ -335,7 +335,6 @@ function buildMesh( geometry ) {
 		)
 		point3f[] points = [${ buildVector3Array( attributes.position, count )}]
 ${ buildPrimvars( attributes ) }
-		uniform bool doubleSided = 1
 		uniform token subdivisionScheme = "none"
 	}
 `;
