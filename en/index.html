@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- ساخته‌شده از ../index.html با site/build-en.mjs؛ دستی ویرایش نکن -->
+<html lang="en" dir="ltr" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-en="Dekora — see it in your home before you buy">دکورا — قبل از خرید، در خانه ببینید</title>
+<meta name="description" data-en-content="See furniture in 3D, change the fabric and wood color, and place it in your home at real size with your phone." content="مبلمان را سه‌بعدی ببینید، پارچه و رنگ چوب را عوض کنید و با گوشی در اندازه واقعی داخل خانه‌تان بگذارید.">
+<meta name="theme-color" content="#f7f4ef">
+<link rel="preload" href="../site/fonts/Vazirmatn-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../site/site.css">
+<style>
+  .hero{padding:clamp(28px,5vw,64px) 0 clamp(48px,7vw,96px)}
+  .hero .wrap{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(24px,4vw,64px);align-items:center}
+  .hero h1{font-size:clamp(34px,5.2vw,64px);line-height:1.25;font-weight:800;letter-spacing:-.8px;margin:18px 0}
+  .hero h1 em{font-style:normal;color:var(--gold)}
+  .hero p.lead{font-size:clamp(15px,1.5vw,18px);color:var(--muted);margin:0 0 30px;max-width:520px}
+  .ctas{display:flex;gap:10px;flex-wrap:wrap}
+  .hero-stats{display:flex;gap:clamp(18px,3vw,40px);margin-top:40px;padding-top:26px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .hero-stats b{display:block;font-size:24px;font-weight:800;line-height:1.3}
+  .hero-stats span{font-size:13px;color:var(--muted)}
+  .hero-visual{position:relative;aspect-ratio:1.08;border-radius:var(--r-lg);overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#fdfcfa 0%,#ece5da 70%,#e2d9cc 100%)}
+  .hero-visual::after{content:"";position:absolute;inset:auto 0 0 0;height:34%;background:linear-gradient(to top,rgba(214,204,190,.5),transparent)}
+  .hero-visual img{position:absolute;z-index:1;object-fit:contain;filter:drop-shadow(0 28px 22px rgba(60,45,30,.18));transition:opacity .8s,transform .8s}
+  .hero-visual .main{inset:4% 2% 18%;width:96%;height:78%}
+  .hero-visual .side{width:44%;height:30%;bottom:6%;inset-inline-start:4%;filter:drop-shadow(0 16px 14px rgba(60,45,30,.2))}
+  .chip{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    padding:8px 14px 8px 10px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:var(--shadow);text-decoration:none}
+  .chip i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold)}
+  .chip svg{width:16px;height:16px}
+  .chip.c1{top:22px;inset-inline-start:22px} .chip.c2{bottom:22px;inset-inline-end:22px}
+
+  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .cat{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:240px;padding:24px;border-radius:var(--r-lg);text-decoration:none;overflow:hidden;
+    background:var(--surface);border:1px solid var(--line);transition:box-shadow .25s,transform .25s}
+  .cat:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+  .cat h3{margin:0;font-size:20px} .cat p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .cat img{position:absolute;inset-inline-end:-6%;bottom:-4%;width:78%;filter:drop-shadow(0 14px 12px rgba(60,45,30,.16));transition:transform .4s}
+  .cat:hover img{transform:scale(1.04)}
+  .cat>div{position:relative;z-index:1;max-width:58%}
+  .cat .n{font-size:12px;color:var(--gold);font-weight:600}
+  .cat.dark{background:var(--ink);color:#f3eee7;border-color:var(--ink)} .cat.dark p{color:#a2978b}
+  .cat .go{position:relative;z-index:1;margin-top:auto;width:40px;height:40px;border-radius:50%;background:var(--bg);display:grid;place-items:center;color:var(--ink)}
+  .cat .go svg{width:16px;height:16px}
+
+  .feats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:24px}
+  .feat i{width:46px;height:46px;border-radius:14px;background:var(--gold-soft);color:var(--gold);display:grid;place-items:center;margin-bottom:16px}
+  .feat svg{width:22px;height:22px}
+  .feat h3{margin:0 0 6px;font-size:17px} .feat p{margin:0;color:var(--muted);font-size:14px}
+
+  .ar-band{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center;background:var(--ink);color:#f3eee7;border-radius:var(--r-lg);padding:clamp(28px,5vw,56px);position:relative;overflow:hidden}
+  .ar-band::before{content:"";position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,rgba(169,132,79,.35),transparent 65%);inset-inline-end:-140px;top:-180px}
+  .ar-band .eyebrow{background:rgba(169,132,79,.18);color:#d9b98a} .ar-band .eyebrow i{background:#d9b98a}
+  .ar-band h2{font-size:clamp(24px,3.2vw,38px);line-height:1.35;margin:14px 0 10px;font-weight:800}
+  .ar-band p{color:#b9afa4;margin:0 0 24px}
+  .ar-band .btn-light{background:#fff;border-color:#fff}
+  .ar-band .mini{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .ar-band .mini div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px 14px;font-size:13px;color:#cfc6bb}
+  .ar-band .mini b{display:block;font-size:26px;color:#d9b98a;font-weight:800;line-height:1.4}
+
+  .cta{text-align:center;padding:clamp(48px,7vw,88px) var(--gut);border-radius:var(--r-lg);background:radial-gradient(90% 120% at 50% 0%,#fff 0%,var(--bg-2) 100%);border:1px solid var(--line)}
+  .cta h2{font-size:clamp(26px,3.6vw,44px);margin:14px 0 12px;line-height:1.35;font-weight:800}
+  .cta p{color:var(--muted);margin:0 auto 28px;max-width:520px}
+  .cta .ctas{justify-content:center}
+
+  @media (max-width:980px){ .feats{grid-template-columns:repeat(2,1fr)} .cats{grid-template-columns:1fr 1fr} .cats .cat:last-child{grid-column:1/-1} }
+  @media (max-width:860px){
+    .hero .wrap{grid-template-columns:1fr} .hero-visual{order:-1;aspect-ratio:1.2}
+    .ar-band{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .cats{grid-template-columns:1fr} .cat{min-height:200px} .cat img{width:66%;inset-inline-end:-4%}
+    .feats{gap:10px} .feat{padding:18px}
+    .chip{font-size:12px;padding:6px 12px 6px 8px} .chip i{width:24px;height:24px} .chip.c1{top:14px;inset-inline-start:14px} .chip.c2{display:none}
+    .hero .ctas .btn{flex:1 1 auto}
+  }
+  @media (max-width:400px){ .feats{grid-template-columns:1fr} }
+</style>
+</head>
+<body data-page="home">
+<script src="../site/layout.js"></script>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow" data-en="A new way to shop for furniture"><i></i>نسل جدید خرید مبلمان</span>
+        <h1 data-en="See the sofa <em>in your own home</em> before you buy.">مبل را قبل از خرید، <em>در خانه خودتان</em> ببینید.</h1>
+        <p class="lead" data-en="Rotate every model in 3D, change the fabric and wood color, and use your phone to place it against your own wall at real size.">مدل‌ها را سه‌بعدی بچرخانید، پارچه و رنگ چوب را عوض کنید و با گوشی، در اندازه واقعی کنار دیوار خانه‌تان بگذارید.</p>
+        <div class="ctas">
+          <a class="btn btn-dark" href="products.html" data-en="View products">مشاهده محصولات
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+          <a class="btn btn-light" href="ar.html" data-en="How does View at home work?">نمایش در خانه چطور است؟</a>
+        </div>
+        <div class="hero-stats">
+          <div data-en="<b>4</b><span>3D products</span>"><b>۴</b><span>محصول سه‌بعدی</span></div>
+          <div data-en="<b>360°</b><span>Free rotation</span>"><b>۳۶۰°</b><span>چرخش آزاد</span></div>
+          <div data-en="<b>1:1</b><span>Real size with AR</span>"><b>۱:۱</b><span>اندازه واقعی با AR</span></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <img class="main" src="../site/img/chaise.webp" alt="نیمکت رکوکو کنده‌کاری" data-en-alt="Carved Rococo Bench" width="1400" height="900" fetchpriority="high">
+        <a class="chip c1" href="chaise.html" data-en="Rotate the Rococo bench"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></i>نیمکت رکوکو را بچرخانید</a>
+        <a class="chip c2" href="ar.html" data-en="In your home with AR"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></i>در خانه شما با AR</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><span class="eyebrow" data-en="Categories"><i></i>دسته‌بندی‌ها</span><h2 data-en="Where to start?">از کجا شروع کنیم؟</h2></div>
+        <p data-en="See every product from every angle and build the combination you like.">هر محصول را از همه زاویه‌ها ببینید و ترکیب دلخواهتان را بسازید.</p>
+      </div>
+      <div class="cats">
+        <a class="cat reveal" href="products.html?cat=sofa"><div data-en="<span class=n>3 models</span><h3>Sofas</h3><p>Rococo bench, Chesterfield sofa and modern comfort sofa</p>"><span class="n">۳ مدل</span><h3>مبل</h3><p>نیمکت رکوکو، کاناپه چستر و مبل مدرن راحتی</p></div><img src="../site/img/chester.webp" alt="" loading="lazy"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span></a>
+        <a class="cat reveal" href="products.html?cat=table"><div data-en="<span class=n>1 model</span><h3>Consoles &amp; tables</h3><p>A classic console with carved legs</p>"><span class="n">۱ مدل</span><h3>کنسول و میز</h3><p>کنسول کلاسیک با پایه‌های کنده‌کاری</p></div><img src="../site/img/console.webp" alt="" loading="lazy"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span></a>
+        <a class="cat dark reveal" href="ar.html"><div data-en="<span class=n>No app to install</span><h3>View at home</h3><p>iPhone and Android, right in the browser</p>"><span class="n">بدون نصب برنامه</span><h3>نمایش در خانه</h3><p>آیفون و اندروید، از داخل مرورگر</p></div><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><span class="eyebrow" data-en="3D products"><i></i>محصولات سه‌بعدی</span><h2 data-en="Design yours now">همین حالا طراحی کنید</h2></div>
+        <a class="btn btn-light" href="products.html" data-en="All products">همه محصولات</a>
+      </div>
+      <div class="products" id="featured"></div>
+    </div>
+  </section>
+
+  <section class="sec" style="background:var(--surface);border-block:1px solid var(--line)">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><span class="eyebrow" data-en="Why 3D?"><i></i>چرا سه‌بعدی؟</span><h2 data-en="Choose with confidence">مطمئن‌تر انتخاب کنید</h2></div>
+        <p data-en="Instead of a few still photos, you build the product yourself and order exactly what you saw.">به‌جای چند عکس ثابت، خودتان محصول را می‌سازید و همان چیزی را سفارش می‌دهید که دیده‌اید.</p>
+      </div>
+      <div class="feats">
+        <div class="feat reveal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></i><h3 data-en="360° rotation">چرخش ۳۶۰ درجه</h3><p data-en="Every angle and every detail, from the turned legs to the fabric weave.">هر زاویه و هر جزئیات؛ از خراطی پایه تا بافت پارچه.</p></div>
+        <div class="feat reveal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2"/><circle cx="17.5" cy="10.5" r="2"/><circle cx="8.5" cy="7.5" r="2"/><circle cx="6.5" cy="12.5" r="2"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.5-.8 1.5-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a6 6 0 0 0 6-6C22 6 17.5 2 12 2z"/></svg></i><h3 data-en="Your fabric, your color">پارچه و رنگ دلخواه</h3><p data-en="Fabrics and wood grain come from real scans.">پارچه‌ها و رگه چوب از اسکن واقعی‌اند.</p></div>
+        <div class="feat reveal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></i><h3 data-en="View at home">نمایش در خانه</h3><p data-en="Use your phone camera to put the product on your own floor.">با دوربین گوشی، محصول را کف خانه‌تان بگذارید.</p></div>
+        <div class="feat reveal"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10M21 7v10M3 12h18M7 9l-4 3 4 3M17 9l4 3-4 3"/></svg></i><h3 data-en="Exact size">اندازه دقیق</h3><p data-en="Real dimensions in centimeters, so you can see whether it fits.">ابعاد واقعی به سانتی‌متر؛ ببینید جا می‌شود یا نه.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="ar-band reveal">
+        <div style="position:relative;z-index:1">
+          <span class="eyebrow" data-en="Augmented reality"><i></i>واقعیت افزوده</span>
+          <h2 data-en="In your own room, at real size">در اتاق خودتان، با اندازه واقعی</h2>
+          <p data-en="Three simple steps, no app to install. See the full guide for iPhone and Android.">سه قدم ساده، بدون نصب برنامه. راهنمای کامل آیفون و اندروید را ببینید.</p>
+          <a class="btn btn-light" href="ar.html" data-en="View-at-home guide">راهنمای نمایش در خانه</a>
+        </div>
+        <div class="mini"><div data-en="<b>1</b>Open a product"><b>۱</b>محصول را باز کنید</div><div data-en="<b>2</b>Pick your colors"><b>۲</b>رنگ را بسازید</div><div data-en="<b>3</b>Tap “View in your home”"><b>۳</b>دکمه «در خانه شما»</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta reveal">
+        <span class="eyebrow" data-en="Order"><i></i>سفارش</span>
+        <h2 data-en="Built your design?">طرح دلخواهتان را ساختید؟</h2>
+        <p data-en="Send us your design with its colors and size right from the product page, and we will get back to you with the price and delivery time.">از داخل هر محصول، طرح‌تان را با رنگ و اندازه برای ما بفرستید تا قیمت و زمان تحویل را اعلام کنیم.</p>
+        <div class="ctas"><a class="btn btn-dark" href="products.html" data-en="Start designing">شروع طراحی</a><a class="btn btn-light" href="contact.html" data-en="Order &amp; contact">سفارش و تماس</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+document.getElementById('featured').innerHTML=CATALOG.map(productCard).join('');
+siteFooter();
+</script>
+</body>
+</html>
