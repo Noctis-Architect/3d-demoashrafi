@@ -18,7 +18,13 @@ for (const f of pages) {
   s = s.replace(html, '<html lang="en" dir="ltr" data-root="../">')
     .replace('<!doctype html>', `<!doctype html>\n<!-- ساخته‌شده از ../${f} با site/build-en.mjs؛ دستی ویرایش نکن -->`)
     .replace(/(href|src)="(site|engine|products)\//g, '$1="../$2/')
-    .replace(/from '\.\/engine\//g, "from '../engine/");
+    .replace(/from '\.\/engine\//g, "from '../engine/")
+    /* عنوان، توضیح و پیش‌نمایش لینک (og:) همین‌جا انگلیسی می‌شوند: پیش‌نمایش اینستاگرام و تلگرام جاوااسکریپت اجرا نمی‌کند */
+    .replace(/<title data-en="([^"]*)">[^<]*<\/title>/, '<title>$1</title>')
+    .replace(/<meta\b[^>]*\bdata-en-content="[^"]*"[^>]*>/g, tag => {
+      const en = tag.match(/data-en-content="([^"]*)"/)[1];
+      return tag.replace(/\sdata-en-content="[^"]*"/, '').replace(/\scontent="[^"]*"/, ` content="${en}"`);
+    });
   writeFileSync(join(out, f), s);
 }
 
