@@ -97,7 +97,7 @@ a{color:inherit}
 
 @media (max-width:860px){
   .nav,.hdr-cta{display:none}
-  .menu-btn{display:grid}
+  .menu-btn{display:grid;margin-inline-start:8px}
   .hdr.open .nav{display:flex;flex-direction:column;position:absolute;top:68px;inset-inline:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px var(--gut) 16px;gap:0}
   .hdr.open .nav a{padding:12px 4px;border-radius:0;border-bottom:1px solid var(--line)}
   .ftr .wrap{grid-template-columns:1fr 1fr}
@@ -115,3 +115,13 @@ a{color:inherit}
 *{-webkit-tap-highlight-color:transparent}
 .stage,.stage *,button,.btn,.seg,.sw,.chip,.pill,.plan,.addbar,.tb,.icon-btn,.filters,.tabs,.p-card,.cat{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .stage canvas{touch-action:none}
+
+/* دو زبانه: دکمه زبان در سربرگ؛ در انگلیسی (چپ‌به‌راست) فلش‌ها برمی‌گردند */
+.lang-btn{flex:none;display:grid;place-items:center;min-width:42px;height:42px;padding:0 10px;margin-inline:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);text-decoration:none;font:600 13px Vazirmatn,sans-serif;letter-spacing:.3px;transition:background .15s}
+.lang-btn:hover{background:var(--bg-2)}
+@media (max-width:860px){ .lang-btn{margin-inline:auto 0} }
+html.en-wait body{visibility:hidden}
+html[lang=en] body{line-height:1.65}
+[dir=ltr] .btn svg,[dir=ltr] .go svg{transform:scaleX(-1)}
+[dir=ltr] .p-card:hover .go i{transform:translateX(4px)}
