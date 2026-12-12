@@ -1,12 +1,12 @@
 /* هدر، فوتر و فهرست محصولات مشترک همه صفحه‌ها.
    در <body data-page="..."> بلافاصله بعد از تگ body صدا زده می‌شود تا هدر بدون پرش صفحه ساخته شود. */
 (function(){
-/* زبان از آدرس: صفحه‌های ریشه فارسی‌اند، en/ انگلیسی (ساخته‌شده با `node site/build-en.mjs` از همین صفحه‌ها).
-   صفحهٔ en/ خودش <html lang="en" dir="ltr" data-root="../"> دارد؛ R پیشوند فایل‌های سایت از آن صفحه است.
+/* زبان از آدرس: صفحه‌های ریشه انگلیسی‌اند (ساخته‌شده با `node site/build-en.mjs`)، fa/ فارسی (منبع).
+   صفحهٔ fa/ خودش <html lang="fa" dir="rtl" data-root="../"> دارد؛ R پیشوند فایل‌های سایت از آن صفحه است.
    متن انگلیسی صفحه‌ها در data-en (محتوا) و data-en-<ویژگی> (مثلاً data-en-alt)؛ موتور هم از <html lang> می‌خواند. */
 var H=document.documentElement, EN=window.EN=H.lang==='en', R=H.getAttribute('data-root')||'';
 var file=location.pathname.split('/').pop(), qs=new URLSearchParams(location.search);
-if(!EN&&qs.get('lang')==='en'){ qs.delete('lang'); location.replace('en/'+file+(String(qs)?'?'+qs:'')+location.hash); }   // لینک‌های قدیمی ?lang=en
+var ql=qs.get('lang'); if(ql==='en'&&!EN||ql==='fa'&&EN){ qs.delete('lang'); location.replace((EN?'fa/':'../')+file+(String(qs)?'?'+qs:'')+location.hash); }   // لینک‌های قدیمی ?lang=
 var L=window.L=function(fa,en){ return EN?en:fa; };
 if(EN){ document.write('<script src="'+R+'site/en.js"><\/script>'); H.classList.add('en-wait'); setTimeout(function(){ H.classList.remove('en-wait'); },1500); }
 var CATALOG=window.CATALOG=[
@@ -39,7 +39,8 @@ var logo='<span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="c
 var ext='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 var nav=[['home','./',L('خانه','Home')],['products','products.html',L('محصولات','Products')],['ar','ar.html',L('نمایش در خانه (AR)','View at home (AR)')],['contact','contact.html',L('سفارش و تماس','Order & contact')]];
 var brand=L('دکورا','Dekora'), demo=L('نسخه نمایشی','Demo version');
-var langBtn='<a class="lang-btn" href="'+(EN?'../':'en/')+file+location.search+'" hreflang="'+(EN?'fa':'en')+'" lang="'+(EN?'fa':'en')+'" aria-label="'+(EN?'نسخه فارسی':'English version')+'">'+(EN?'فا':'EN')+'</a>';
+var other=EN?'fa/':'../';   // زبان دیگر: انگلیسی ریشه ↔ فارسی fa/
+var langBtn='<a class="lang-btn" href="'+other+file+location.search+'" hreflang="'+(EN?'fa':'en')+'" lang="'+(EN?'fa':'en')+'" aria-label="'+(EN?'نسخه فارسی':'English version')+'">'+(EN?'فا':'EN')+'</a>';
 var navHtml=nav.map(function(n){ return '<a href="'+n[1]+'"'+(n[0]===page?' class="on" aria-current="page"':'')+'>'+n[2]+'</a>'; }).join('');
 
 document.write('<header class="hdr" id="hdr"><div class="wrap">'+
@@ -84,7 +85,7 @@ function swap(){
 document.addEventListener('DOMContentLoaded',function(){
   if(EN){ try{ swap(); }finally{ H.classList.remove('en-wait'); } }
   var h=document.getElementById('hdr'), b=document.getElementById('menuBtn');
-  h.querySelector('.lang-btn').addEventListener('click',function(){ this.href=(EN?'../':'en/')+file+location.search; });   // طرح فعلی (رنگ‌ها) با زبان دیگر هم باز شود
+  h.querySelector('.lang-btn').addEventListener('click',function(){ this.href=other+file+location.search; });   // طرح فعلی (رنگ‌ها) با زبان دیگر هم باز شود
   b.addEventListener('click',function(){ var o=h.classList.toggle('open'); b.setAttribute('aria-expanded',o); });
   document.getElementById('nav').addEventListener('click',function(e){ if(e.target.closest('a')){ h.classList.remove('open'); b.setAttribute('aria-expanded',false); } });
   var on=function(){ h.classList.toggle('scrolled',scrollY>8); }; on(); addEventListener('scroll',on,{passive:true});

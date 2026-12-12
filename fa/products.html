@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-root="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-en="3D products — Dekora">محصولات سه‌بعدی — دکورا</title>
+<meta name="description" data-en-content="All 3D products: carved Rococo bench, Royal Chesterfield sofa, modern comfort sofa and classic carved console." content="همه محصولات سه‌بعدی: نیمکت رکوکو کنده‌کاری، کاناپه چستر رویال، مبل مدرن راحتی و کنسول کلاسیک کنده‌کاری.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="دکورا" data-en-content="Dekora">
+<meta property="og:title" content="محصولات سه‌بعدی — دکورا" data-en-content="3D products — Dekora">
+<meta property="og:description" content="همه محصولات سه‌بعدی: نیمکت رکوکو کنده‌کاری، کاناپه چستر رویال، مبل مدرن راحتی و کنسول کلاسیک کنده‌کاری." data-en-content="All 3D products: carved Rococo bench, Royal Chesterfield sofa, modern comfort sofa and classic carved console.">
+<meta property="og:locale" content="fa_IR" data-en-content="en_US">
+<meta property="og:image" content="https://noctis-architect.github.io/dekora-demo/site/img/og/modern.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f7f4ef">
+<link rel="stylesheet" href="../site/site.css">
+<style>
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+  .filters button{font:600 14px Vazirmatn,sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);padding:9px 18px;border-radius:999px;cursor:pointer}
+  .filters button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .filters span{font-weight:400;opacity:.6;margin-inline-start:4px}
+  .p-card[hidden]{display:none}
+  .soon{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:1.5px dashed #d9cfc2;border-radius:var(--r-lg);padding:22px 26px;color:var(--muted);font-size:14px}
+  .soon b{color:var(--ink);font-size:16px;display:block} .soon .tags{margin:0}
+</style>
+</head>
+<body data-page="products">
+<script src="../site/layout.js"></script>
+
+<main class="wrap" style="padding-bottom:72px">
+  <div class="crumbs"><a href="./" data-en="Home">خانه</a><span>/</span><span style="color:var(--ink)" data-en="Products">محصولات</span></div>
+  <header class="page-head" style="padding-top:8px">
+    <span class="eyebrow" data-en="3D collection"><i></i>کلکسیون سه‌بعدی</span>
+    <h1 data-en="Products">محصولات</h1>
+    <p data-en="Open any product, choose the color, material and size, then tap “View in your home” to see it at real size.">هر محصول را باز کنید، رنگ و جنس و اندازه را انتخاب کنید و با دکمه «نمایش در خانه شما» در اندازه واقعی ببینید.</p>
+  </header>
+  <div class="filters" id="filters" role="group" aria-label="دسته‌بندی" data-en-aria-label="Category"></div>
+  <div class="products" id="grid"></div>
+  <div class="soon">
+    <div data-en="<b>Coming soon to the 3D studio</b>More products will be added the same way."><b>به‌زودی در استودیو سه‌بعدی</b>محصولات بعدی به همین شکل اضافه می‌شوند.</div>
+    <div class="tags" data-en="<span>Bedroom sets</span><span>Dining tables</span><span>Coffee tables</span><span>Console mirrors</span>"><span>سرویس خواب</span><span>میز ناهارخوری</span><span>میز جلومبلی</span><span>آینه کنسول</span></div>
+  </div>
+</main>
+<script>
+(function(){
+  var grid=document.getElementById('grid'), f=document.getElementById('filters');
+  grid.innerHTML=CATALOG.map(productCard).join('');
+  var cats=[['all',L('همه','All'),CATALOG.length]].concat(Object.keys(CATS).map(function(k){ return [k,CATS[k],CATALOG.filter(function(p){return p.cat===k;}).length]; }));
+  f.innerHTML=cats.map(function(c){ return '<button data-c="'+c[0]+'">'+c[1]+'<span>'+c[2].toLocaleString(EN?'en-US':'fa-IR')+'</span></button>'; }).join('');
+  function set(c){ f.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed',b.dataset.c===c); });
+    grid.querySelectorAll('.p-card').forEach(function(el){ el.hidden=c!=='all'&&el.dataset.cat!==c; });
+    var u=new URL(location.href); if(c==='all') u.searchParams.delete('cat'); else u.searchParams.set('cat',c); history.replaceState(null,'',u); }
+  f.addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) set(b.dataset.c); });
+  var q=new URLSearchParams(location.search).get('cat'); set(CATS[q]?q:'all');
+  siteFooter();
+})();
+</script>
+</body>
+</html>
