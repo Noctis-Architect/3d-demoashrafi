@@ -8,12 +8,6 @@ var CATALOG=window.CATALOG=[
   { id:'chester', cat:'sofa', url:'chester.html', img:'site/img/chester.webp', code:'sofa-C224', name:'کاناپه چستر رویال',
     desc:'دسته‌های لوله‌ای کاپیتونی، چرم براق و کلاف کنده‌کاری با پایه کابریول. رنگ چرم، کلاف و کوسن دلخواه.',
     tags:['دوخت کانالی','کلاف کنده‌کاری','کوسن جابه‌جاشونده','۴ جنس رویه'], dots:['#17202b','#141414','#2d2b37','#4a2418'] },
-  { id:'sectional', cat:'sofa', url:'sectional.html', img:'site/img/sectional.webp', code:'sofa-L260', name:'مبل ال راحتی ساحل',
-    desc:'مبل ال با شزلون یکسره، کوسن‌های پر و چهار کوسن تزئینی. رنگ پارچه، کوسن و پایه دلخواه.',
-    tags:['شزلون یکسره','۶ رنگ پارچه','۵ رنگ کوسن','۴ رنگ پایه'], dots:['#857f73','#a69a8a','#2e2115','#5d6470'] },
-  { id:'a466', cat:'sofa', url:'a466.html', img:'site/img/a466.webp', code:'sofa-A466', name:'مبل تک‌نفره آوا',
-    desc:'مبل تک‌نفره پشتی‌بلند با دسته‌های بال‌مانند و پایه چوبی مخروطی.',
-    tags:['تک‌نفره','پایه چوبی','۵ جنس پارچه','۶ رنگ پارچه'], dots:['#d9d1c3','#c49a6c','#8f8a82','#5d6470'] },
   { id:'modern', cat:'sofa', url:'modern.html', img:'site/img/modern.webp', code:'sofa-M220', name:'مبل مدرن راحتی',
     desc:'کاناپه سه‌نفره با پشتی کانالی، دسته‌های طوماری و کلاف منبت‌کاری. رنگ کلاف، رنگ و جنس پارچه و چیدمان کوسن‌ها دلخواه.',
     tags:['پشتی کانالی','کلاف منبت','کوسن روی ریل','۶ جنس پارچه'], dots:['#cbc4b7','#141414','#dccdb4','#e0c5ae'] },
@@ -30,20 +24,20 @@ var nav=[['home','./','خانه'],['products','products.html','محصولات'],
 var navHtml=nav.map(function(n){ return '<a href="'+n[1]+'"'+(n[0]===page?' class="on" aria-current="page"':'')+'>'+n[2]+'</a>'; }).join('');
 
 document.write('<header class="hdr" id="hdr"><div class="wrap">'+
-  '<a class="logo" href="./" aria-label="استودیو سه‌بعدی مبل اشرافی">'+logo+'<span><b>مبل اشرافی</b><small>استودیو سه‌بعدی</small></span></a>'+
+  '<a class="logo" href="./" aria-label="دکورا">'+logo+'<span><b>دکورا</b><small>نسخه نمایشی</small></span></a>'+
   '<nav class="nav" id="nav">'+navHtml+'</nav>'+
-  '<a class="btn btn-light btn-sm hdr-cta" href="https://moblashrafi.com" target="_blank" rel="noopener">سایت اصلی '+ext+'</a>'+
+  '<a class="btn btn-light btn-sm hdr-cta" href="products.html">همه محصولات</a>'+
   '<button class="menu-btn" id="menuBtn" aria-label="منو" aria-expanded="false"><span></span></button>'+
   '</div></header>');
 
 window.siteFooter=function(){
   var prods=CATALOG.map(function(p){ return '<li><a href="'+p.url+'">'+p.name+'</a></li>'; }).join('');
   document.write('<footer class="ftr"><div class="wrap">'+
-    '<div><a class="logo" href="./">'+logo+'<span><b style="color:var(--ink)">مبل اشرافی</b><small>استودیو سه‌بعدی</small></span></a>'+
-    '<p style="margin:14px 0 0;max-width:340px">نمایش سه‌بعدی و واقعیت افزوده محصولات مبل اشرافی؛ قبل از خرید، در خانه خودتان ببینید.</p></div>'+
+    '<div><a class="logo" href="./">'+logo+'<span><b style="color:var(--ink)">دکورا</b><small>نسخه نمایشی</small></span></a>'+
+    '<p style="margin:14px 0 0;max-width:340px">نمایش سه‌بعدی و واقعیت افزوده مبلمان؛ قبل از خرید، در خانه خودتان ببینید.</p></div>'+
     '<div><h4>محصولات</h4><ul>'+prods+'</ul></div>'+
-    '<div><h4>راهنما</h4><ul><li><a href="products.html">همه محصولات</a></li><li><a href="ar.html">راهنمای نمایش در خانه</a></li><li><a href="contact.html">سفارش و تماس</a></li><li><a href="https://moblashrafi.com" target="_blank" rel="noopener">سایت اصلی</a></li></ul></div>'+
-    '<div class="copy"><span>© ۱۴۰۵ مبل اشرافی</span><span>نسخه نمایشی · <span class="ltr">3d.moblashrafi.com</span></span></div>'+
+    '<div><h4>راهنما</h4><ul><li><a href="products.html">همه محصولات</a></li><li><a href="ar.html">راهنمای نمایش در خانه</a></li><li><a href="contact.html">سفارش و تماس</a></li></ul></div>'+
+    '<div class="copy"><span>© ۱۴۰۵ دکورا</span><span>نسخه نمایشی</span></div>'+
     '</div></footer>');
 };
 
